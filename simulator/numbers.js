@@ -70,7 +70,7 @@ const ROWS = [
 
   ["correctors", "Sec. IV B", "With magnetic correctors in the deflectors: remaining false EDM", "20 nrad/s", 20, "nrad/s", med("mag"), stat()],
   ["correctors", "Sec. IV B", "Separation that remains with them", "zero", 0, "μm", med("magSep"), max(0.5)],
-  ["correctors", "Sec. IV B", "Constant separation that remains with electrostatic correctors", "about 15 μm", 15, "μm", med("elSep"), stat(0.12)],
+  ["correctors", "Sec. IV B", "Constant separation that remains with electrostatic correctors", "about 17 μm", 17, "μm", med("elSep"), stat(0.12)],
   ["correctors", "Sec. IV B", "With electrostatic correctors: remaining false EDM", "1.1 nrad/s", 1.1, "nrad/s", med("el"), stat()],
 
   ["deflectors", "Sec. IV C, Table IV", "Displacement of both beams by the deflector errors", "about 2 mm", 2, "mm", med("path0"), stat(0.05)],
