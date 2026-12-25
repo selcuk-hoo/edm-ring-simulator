@@ -73,3 +73,7 @@ The paper quotes 80 nrad/s for the numerical noise of Bmad. This was found for s
 The particle is followed on the closed orbit. RF cavities, sextupoles, the electric field of the other beam, and quadrupole components of imperfect deflectors are not included.
 
 The code was written with the help of the AI tool Claude (Anthropic).
+
+## License
+
+The code is licensed under the [MIT License](LICENSE). The data in `results/` are licensed under [CC BY 4.0](results/LICENSE).
