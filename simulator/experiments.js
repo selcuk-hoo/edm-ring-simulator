@@ -40,19 +40,21 @@ function drawRing(p, seed) {
   return { q, M: new Machine(geometry(p), h, p.bpmNoise*1e-9, makeRandom(seed, 2)) };
 }
 const quiet = (M, fn) => { const s = M.sn; M.sn = 0; const v = fn(); M.sn = s; return v; };
-const deflSize = p => Math.max(p.deflField*1e-4, p.deflRoll*1e-3, 1e-7);
+const deflSize = p => { const a = p.deflField*1e-4, b = p.deflRoll*1e-3; return [Math.max(a, b/10, 1e-7), Math.max(b, a/10, 1e-7)]; };   // expected size of the field error and of the roll; never zero, because stray fields displace the beams as well
 const windings = (M, v, q, g) => rms2(...[0, 1].map(i => sub(v[i], q[i])))*g*1e3;        // [mT]
 
-// Ground motion (ATL law) during a run, corrected every 'interval' with the average reading of the previous interval.
+// ATL law: motion of the quadrupoles in the time dt [s], in m. The relative motion of two quadrupoles grows with the square root of their distance.
+function groundStep(p, dt, rnd) { const a = Math.sqrt(p.atl*dt*spacing(p))*1e-6, w = demean(Array.from({ length: 2*p.nc }, () => a*rnd())); let t = 0; return demean(w.map(x => t += x)); }
+// Ground motion during a run, corrected every 'interval' with the average reading of the previous interval.
 // Returns the remaining misalignment averaged over the run; D is then evaluated with it.
 function groundMotion(p, K, rnd, runs = 1) {
-  const nq = 2*p.nc, dt = p.interval/12, n = Math.max(1, Math.round(p.runLength/p.interval)), a = Math.sqrt(p.atl*dt*spacing(p))*1e-6, out = [];
+  const nq = 2*p.nc, dt = p.interval/12, n = Math.max(1, Math.round(p.runLength/p.interval)), out = [];
   const A = [0, 1].map(i => K.R[i][1].map((r, q) => r.map((v, j) => v - K.R[i][-1][q][j]))), z = [0, 1].map(() => new Array(nq).fill(0)), c = [0, 1].map(() => new Array(nq).fill(0));
   for (let r = 0; r < runs; r++) {
     const sum = [0, 1].map(() => new Array(nq).fill(0));
     for (let k = 0; k < n; k++) for (const i of [0, 1]) {
       const e = new Array(nq).fill(0);
-      for (let s = 0; s < 12; s++) { const w = demean(Array.from({ length: nq }, () => a*rnd())); let t = 0; const step = demean(w.map(x => t += x)); for (let j = 0; j < nq; j++) { z[i][j] += step[j]; e[j] += (z[i][j] - c[i][j])/12; } }
+      for (let s = 0; s < 12; s++) { const step = groundStep(p, dt, rnd); for (let j = 0; j < nq; j++) { z[i][j] += step[j]; e[j] += (z[i][j] - c[i][j])/12; } }
       for (let j = 0; j < nq; j++) sum[i][j] += e[j]/n;
       const read = mul(A[i], e).map(x => x + p.bpmNoise*1e-9*Math.SQRT2*rnd()); mul(K.diff[i], read).forEach((x, j) => { c[i][j] += x; });
     }
@@ -170,4 +172,4 @@ function playground(p, seed, o = OPTIONS, detail = false) {
   return { seed, stages };
 }
 
-if (typeof module !== "undefined") module.exports = { DEFAULTS, EXPERIMENTS, PAPER, OPTIONS, geometry, spacing, drawRing, playground, symmetric, antisymmetric, groundMotion };
+if (typeof module !== "undefined") module.exports = { DEFAULTS, EXPERIMENTS, PAPER, OPTIONS, geometry, spacing, drawRing, playground, symmetric, antisymmetric, groundStep, groundMotion };

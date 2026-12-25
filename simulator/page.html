@@ -73,8 +73,9 @@ pre{background:var(--panel);padding:14px;border-radius:8px;overflow:auto;max-hei
   <h2>One ring</h2>
   <div class="row"><label for="seed">Seed <input id="seed" type="number" min="0" step="1"></label><button class="b main" id="run1" type="button">Track this ring</button><button class="b" id="next1" type="button">Next seed</button><span id="msg1" class="note" role="status"></span></div>
   <div class="row checks" id="opts"></div>
+  <p class="note">The sum is always corrected with the normal polarity, as in the paper. When the polarity is reversed, only the difference is corrected again.</p>
   <div id="one"></div>
-  <div class="block"><h2>Many rings</h2><p class="note">Every seed is a different ring with new random errors. The paper quotes medians over 200 rings.</p>
+  <div class="block"><h2>Many rings</h2><p class="note">Every seed is a different ring with new random errors. The paper quotes medians of |D| over 200 rings.</p>
    <div class="row"><label for="rings">Rings <input id="rings" type="number" min="2" max="2000" step="1"></label><button class="b main" id="runN" type="button">Run these rings</button><button class="b" id="stopN" type="button" hidden>Stop</button><progress id="progN" max="1" value="0" hidden></progress><span id="msgN" class="note" role="status"></span></div>
    <div id="many"></div></div>
   <div class="block"><h2>Scan a parameter</h2><p class="note">Repeats the run above for several values of one parameter, and shows the medians.</p>

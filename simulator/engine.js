@@ -130,19 +130,20 @@ function inverse(M) {
   }
   return A.map(r => r.slice(n));
 }
-function newtonMatrix(H, dir) { const J = turnMatrix(H, dir); return inverse(J.map((r, i) => r.map((v, j) => (i === j) - v))); }
+// If the focusing is unstable (|trace| > 2 in one plane), there is no beam: the matrix, and every result, becomes NaN.
+function newtonMatrix(H, dir) { const J = turnMatrix(H, dir); if (!(Math.abs(J[0][0] + J[2][2]) < 2 && Math.abs(J[1][1] + J[3][3]) < 2)) return J.map(r => r.map(() => NaN)); return inverse(J.map((r, i) => r.map((v, j) => (i === j) - v))); }
 
 // Closed orbit (the path that repeats every turn), and the spin precession of one turn on it
 function closedOrbit(H, dir, delta, T, q0) {
   // The spin is sensitive to the vertical position (3e-3 nrad/s for 1e-16 m), so y is converged to rounding level; x is limited to ~1e-14 m.
-  let q = q0 ? q0.slice() : [0, 0, 0, 0], v, g;
+  let q = q0 ? q0.slice() : [0, 0, 0, 0], v, g, miss = Infinity;
   for (let n = 0; n < 14; n++) {
     [v, g] = startAt(q, delta, dir); oneTurn(H, dir, g, v);
-    const r = [v[0] - q[0], v[1] - q[1], v[2] - q[2], v[3] - q[3]], bx = Math.max(Math.abs(r[0]), Math.abs(r[2])), by = Math.max(Math.abs(r[1]), Math.abs(r[3]));
+    const r = [v[0] - q[0], v[1] - q[1], v[2] - q[2], v[3] - q[3]], bx = Math.max(Math.abs(r[0]), Math.abs(r[2])), by = Math.max(Math.abs(r[1]), Math.abs(r[3])); miss = Math.max(bx, by);
     if ((bx < 2e-14 + 1e-13*Math.abs(q[0]) && by < 1e-18 + 5e-16*Math.abs(q[1])) || !(bx < 10)) break;
     for (let i = 0; i < 4; i++) q[i] += T[i][0]*r[0] + T[i][1]*r[1] + T[i][2]*r[2] + T[i][3]*r[3];
   }
-  const t = v[7]/C_LIGHT; return { q, f: v[6]/t, w: v[4]*dir/t, T: t };   // f: vertical, w: horizontal spin precession [rad/s]
+  const t = v[7]/C_LIGHT; return { q, f: v[6]/t, w: v[4]*dir/t, T: t, miss };   // f: vertical, w: horizontal spin precession [rad/s]; miss: by how much the orbit fails to close
 }
 // The momentum of the beam is adjusted so that its spin does not turn horizontally (feedback of the experiment).
 // from: an earlier result for a similar ring, used only as the first guess.
@@ -153,7 +154,9 @@ function frozenSpin(H, dir, T, from) {
     slope = (b.w - a.w)/(d1 - d0); const d2 = d1 - b.w/slope; d0 = d1; a = b; d1 = d2; b = closedOrbit(H, dir, d1, T, a.q);
   }
   const orbit = new Float64Array(2*H.nq), [v, g] = startAt(b.q, d1, dir); oneTurn(H, dir, g, v, orbit);
-  return { f: b.f*1e9, w: b.w, delta: d1, q: b.q, T: b.T, slope, orbit };   // f [nrad/s]
+  // A result counts only if the orbit closes and the spin is frozen. In normal rings: 1e-14 m and 1e-8 rad/s.
+  const ok = b.miss < 1e-11 && Math.abs(b.w) < 1e-5;
+  return { ok, miss: b.miss, f: ok ? b.f*1e9 : NaN, w: b.w, delta: d1, q: b.q, T: b.T, slope, orbit };   // f [nrad/s]
 }
 function twoBeams(H, T) { const cw = frozenSpin(H, 1, T?.[1]), ccw = frozenSpin(H, -1, T?.[-1]); return { cw, ccw, D: (cw.f - ccw.f)/2 }; }
 // Optics of one cell of the ideal ring: beta functions along the cell, and the tunes. Starts at the exit of a deflector.
@@ -260,11 +263,11 @@ class Machine {
   commonPath(v) { const { y } = this.measure(v); return [0, 1].map(i => y[1][i].map((x, q) => (x + y[-1][i][q])/2)); }
   centerDistance(v) { return rms2(...this.commonPath(v).map((c, i) => sub(c, v[i]))); }   // from the middle of the two beams to the magnetic centers [m]
   // 3) sum: bring the common path back to the axis with the deflector field (horizontal) and a small roll (vertical)
-  correctSum(v, sd, offset = 1e-4, rounds = 3) {
+  correctSum(v, size, offset = 1e-4, rounds = 3) {   // size: expected rms of the relative field error and of the roll [rad]; one number if they are equal
     const A = this.K.sum ??= sumResponse(this.geo); const sn = this.sn; this.sn = 0; v = this.correctDifference(v, 1, 5);
     for (let n = 0; n < rounds; n++) {
       for (const i of [0, 1]) {
-        const m = add(this.commonPath(v)[i], this.h.bpm[i]), { s, U, V } = A[i], d = new Array(this.nq).fill(0);
+        const sd = Array.isArray(size) ? size[i] : size, m = add(this.commonPath(v)[i], this.h.bpm[i]), { s, U, V } = A[i], d = new Array(this.nq).fill(0);
         s.forEach((x, k) => { let c = 0; for (let q = 0; q < this.nq; q++) c += U[k][q]*m[q]; c *= x*sd*sd/((x*sd)**2 + offset**2); for (let j = 0; j < this.nq; j++) d[j] -= V[k][j]*c; });
         const e = i ? "roll" : "eps"; this.h[e] = add(this.h[e], demean(d));
       }

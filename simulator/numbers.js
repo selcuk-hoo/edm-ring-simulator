@@ -150,7 +150,7 @@ const HAND = [
     hand: () => -1, sim: p => { const { q, M } = drawRing({ ...p, gradErr: 0, quadRoll: 0, pattern: "independent", misalign: 10 }, 11); return M.D(q, -1)/M.D(q); } },
   { id: "h11", title: "Ground motion between neighboring quadrupoles", formula: "√(A T ℓ)", unit: "μm", near: 0.05,
     text: "Sec. V: 0.4 μm in a run of about 1000 s. The tracking side is the rms difference of neighbors in 400 simulated runs without correction.",
-    hand: p => Math.sqrt(p.atl*1000*spacing(p)), sim: p => { const r = makeRandom(5, 5), n = 2*p.nc, a = []; for (let k = 0; k < 400; k++) { const w = demean(Array.from({ length: n }, () => r()*Math.sqrt(p.atl*1000*spacing(p)))); a.push(...w); } return rms(a); } },
+    hand: p => Math.sqrt(p.atl*1000*spacing(p)), sim: p => { const r = makeRandom(5, 5), a = []; for (let k = 0; k < 400; k++) { let z = new Array(2*p.nc).fill(0); for (let t = 0; t < 1000; t += 50) z = add(z, groundStep(p, 50, r)); z.forEach((x, j) => a.push(x - z.at(j - 1))); } return rms(a)*1e6; } },
   { id: "h12", title: "Time to reach the BPM noise of 14 nm", formula: "t = (0.1 μm/√Hz ÷ 14 nm)²", unit: "s", handOnly: true,
     text: "Sec. II A: one minute of averaging. Pure arithmetic; there is nothing to track.", hand: () => (100/14)**2 }
 ];
