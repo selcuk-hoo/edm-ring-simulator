@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EDM ring simulator</title>
+<meta name="claude:search" content="Interactive beam and spin tracking simulator for a proton EDM storage ring with counter-rotating beams. The reader changes the misalignments and errors, runs one or many rings, sees both orbits and the false EDM after each correction, and recomputes every number of the accompanying paper. Also called an accelerator physics calculator, orbit correction simulator or reproducibility page.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#14171a);--ink:light-dark(#15191d,#e9ecee);--soft:light-dark(#5a636b,#a4adb5);--line:light-dark(#cfd5da,#343b41);--panel:light-dark(#f3f1ec,#1c2125);--field:light-dark(#fff,#0f1214);--cw:light-dark(#c9500a,#f08a45);--ccw:light-dark(#0b63a5,#5fb0ec);--sum:light-dark(#a87900,#dcae35);--one:light-dark(#8a9299,#7d868d);--ok:light-dark(#1f7a4d,#57c08a);--no:light-dark(#b3261e,#ff8a80);--act:light-dark(#0b4f82,#5fb0ec);--acttext:light-dark(#fff,#0d1114)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+header,main{padding-inline:max(16px,3vw)}
+header{padding-top:20px;border-bottom:1px solid var(--line)}
+h1{font-size:clamp(26px,3.2vw,36px);line-height:1.1;margin:0;font-weight:600}
+header p{margin:6px 0 14px;color:var(--soft);max-width:78ch}
+h2{font-size:21px;line-height:1.25;margin:0 0 6px;font-weight:600}h3{font-size:16px;margin:0;font-weight:600}
+nav{display:flex;gap:4px;overflow-x:auto}
+nav button{all:unset;cursor:pointer;padding:10px 14px;white-space:nowrap;border-bottom:3px solid transparent;color:var(--soft);font-weight:500}
+nav button[aria-selected=true]{color:var(--ink);border-color:var(--ink)}
+main{padding-block:22px 60px}
+section[hidden]{display:none}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid var(--act);outline-offset:2px}
+.b{font:inherit;font-weight:500;min-height:40px;padding:6px 16px;border-radius:6px;border:1px solid var(--line);background:var(--field);color:var(--ink);cursor:pointer}
+.b.main{background:var(--act);border-color:var(--act);color:var(--acttext)}.b:disabled{opacity:.5;cursor:default}
+.small{min-height:34px;padding:3px 12px;font-size:14px}
+input,select,textarea{font:inherit;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:6px;padding:5px 8px;min-height:36px}
+input[type=checkbox]{min-height:0;width:18px;height:18px;margin:0;accent-color:var(--act);flex:none}
+textarea{width:100%;resize:vertical}
+.play{display:grid;grid-template-columns:minmax(0,330px) minmax(0,1fr);gap:26px;align-items:start}
+.params{background:var(--panel);padding:16px;border-radius:8px}
+.params h3{margin:16px 0 4px}.params h3:first-child{margin-top:0}
+.f{display:grid;grid-template-columns:minmax(0,1fr) 88px 74px;gap:8px;align-items:center;padding:3px 0;font-size:15px}
+.f input,.f select{width:100%}.f span:last-child{color:var(--soft);font-size:14px}.f.wide{grid-template-columns:minmax(0,1fr) 170px}
+.presets{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.row{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}.row label{display:flex;gap:8px;align-items:center;font-size:15px}.row input[type=number]{width:92px}
+.checks{margin:10px 0 0}
+.note{color:var(--soft);font-size:15px;max-width:78ch;margin:6px 0}
+.block{margin-top:26px;padding-top:20px;border-top:1px solid var(--line)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px;font-variant-numeric:tabular-nums}
+th{font-weight:500;color:var(--soft);text-align:right;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:bottom;font-size:14px}
+td{text-align:right;padding:7px 8px;white-space:nowrap;border-bottom:1px solid var(--line);vertical-align:top}
+th:first-child,td:first-child{text-align:left;padding-left:0}td.l,th.l{text-align:left}#ntable td{white-space:normal}#ntable td.v{white-space:nowrap}
+td.v{font-weight:600}
+tr.on td{background:var(--panel)}#bend thead th{position:sticky;top:0;background:var(--bg)}tr.pick{cursor:pointer}
+.stage{display:inline-flex;gap:8px;align-items:center}.dot{width:11px;height:11px;border-radius:50%;flex:none}
+svg{display:block;width:100%;overflow:visible;font-size:13px}svg text{fill:var(--soft)}svg .t{fill:var(--ink)}
+.legend{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;color:var(--soft);margin:6px 0}.legend i{display:inline-block;width:20px;height:3px;vertical-align:middle;margin-right:7px;border-radius:2px}
+progress{width:min(100%,340px);height:10px;accent-color:var(--act)}
+.group{margin-top:24px}.gh{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;padding-bottom:4px;border-bottom:2px solid var(--ink)}
+.ok{color:var(--ok);font-weight:600}.no{color:var(--no);font-weight:600}
+#ntable table{table-layout:fixed}#ntable td:nth-child(1){min-width:104px;color:var(--soft)}
+.score{font-size:19px;font-weight:600}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));gap:26px 30px;margin-top:18px}
+.card{border-top:2px solid var(--ink);padding-top:10px;display:flex;flex-direction:column}.card p{margin:6px 0 10px;font-size:15px;color:var(--soft)}
+.formula{font-size:18px;font-weight:500;margin:6px 0}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:auto}.pair b{display:block;font-size:22px;font-weight:600;font-variant-numeric:tabular-nums}.pair span{font-size:14px;color:var(--soft)}
+details{margin-top:12px}summary{cursor:pointer;font-weight:500;padding:6px 0}
+pre{background:var(--panel);padding:14px;border-radius:8px;overflow:auto;max-height:460px;font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;margin:8px 0}
+.about{max-width:76ch}.about p,.about li{margin:8px 0}.about h2{margin-top:26px}.about h2:first-child{margin-top:0}
+.warn{border:1px solid var(--no);color:var(--no);border-radius:6px;padding:10px 14px;margin:12px 0}
+@media(max-width:900px){.play{grid-template-columns:minmax(0,1fr)}.params{order:2}}
+@media(max-width:600px){#ntable thead,#ntable colgroup{display:none}#ntable table,#ntable tbody{display:block}#ntable tr{display:grid;grid-template-columns:1fr 1fr;column-gap:14px;padding:10px 0;border-bottom:1px solid var(--line)}#ntable td{border:0;padding:2px 0;text-align:left}#ntable td:nth-child(2){grid-column:1/-1;grid-row:1;font-weight:500}#ntable td::before{content:attr(data-l) " ";color:var(--soft);font-weight:400;font-size:13px}}
+</style></head><body>
+<header>
+<h1>EDM ring simulator</h1>
+<p>Beam and spin tracking behind “Accessing the symmetric component of quadrupole misalignment through counter-rotating closed orbits in EDM storage rings”. Everything is calculated in this browser window, and your settings and results stay there.</p>
+<nav role="tablist" aria-label="Views"><button role="tab" data-tab="play">Playground</button><button role="tab" data-tab="numbers">Numbers of the paper</button><button role="tab" data-tab="hand">Checks by hand</button><button role="tab" data-tab="about">How it works</button></nav>
+</header>
+<main>
+<section id="play"><div class="play">
+ <form class="params" id="params" onsubmit="return false"></form>
+ <div>
+  <h2>One ring</h2>
+  <div class="row"><label for="seed">Seed <input id="seed" type="number" min="0" step="1"></label><button class="b main" id="run1" type="button">Track this ring</button><button class="b" id="next1" type="button">Next seed</button><span id="msg1" class="note" role="status"></span></div>
+  <div class="row checks" id="opts"></div>
+  <div id="one"></div>
+  <div class="block"><h2>Many rings</h2><p class="note">Every seed is a different ring with new random errors. The paper quotes medians over 200 rings.</p>
+   <div class="row"><label for="rings">Rings <input id="rings" type="number" min="2" max="2000" step="1"></label><button class="b main" id="runN" type="button">Run these rings</button><button class="b" id="stopN" type="button" hidden>Stop</button><progress id="progN" max="1" value="0" hidden></progress><span id="msgN" class="note" role="status"></span></div>
+   <div id="many"></div></div>
+  <div class="block"><h2>Scan a parameter</h2><p class="note">Repeats the run above for several values of one parameter, and shows the medians.</p>
+   <div class="row"><label for="scanP">Parameter <select id="scanP"></select></label><label for="scanY">Show <select id="scanY"><option value="D">false EDM</option><option value="run">random part in a run</option></select></label><label for="scanA">from <input id="scanA" type="number" step="any"></label><label for="scanB">to <input id="scanB" type="number" step="any"></label><label for="scanK">values <input id="scanK" type="number" min="2" max="20" step="1"></label><label for="scanN">rings each <input id="scanN" type="number" min="2" max="500" step="1"></label></div>
+   <div class="row checks"><button class="b main" id="runS" type="button">Run the scan</button><button class="b" id="stopS" type="button" hidden>Stop</button><progress id="progS" max="1" value="0" hidden></progress><span id="msgS" class="note" role="status"></span></div>
+   <div id="scan"></div></div>
+ </div></div></section>
+
+<section id="numbers" hidden>
+ <h2>Every simulated number of the paper</h2>
+ <p class="note">Each number is recalculated with new random rings, not with the rings of the paper. For medians, the range shows where the median falls with 95% probability. The paper’s own medians, from 200 rings, are known to about 10%. “Agrees” means that the difference is smaller than three standard deviations of the two medians together. Tick a line when you have checked it. Ticks and notes stay in this browser.</p>
+ <div class="row"><label for="nseed">First seed <input id="nseed" type="number" min="0" step="1"></label><label for="nscale">Rings <select id="nscale"><option value="0.3">fewer (quick look)</option><option value="1">normal</option><option value="2">twice as many</option><option value="4">four times as many</option></select></label><button class="b main" id="runAll" type="button">Run everything</button><button class="b" id="stopAll" type="button" hidden>Stop</button><progress id="progA" max="1" value="0" hidden></progress><span id="msgA" class="note" role="status"></span></div>
+ <p class="score" id="score"></p>
+ <div id="ntable"></div>
+ <div class="block"><label for="notes"><h2>Notes</h2></label><textarea id="notes" rows="4" placeholder="Your remarks, for the report"></textarea><div class="row checks"><button class="b" id="report" type="button">Copy the report</button><button class="b" id="clear" type="button">Clear results and ticks</button><span id="msgR" class="note" role="status"></span></div></div>
+</section>
+
+<section id="hand" hidden>
+ <h2>Formulas you can check with a calculator</h2>
+ <p class="note">These checks do not rely on the code. Each compares a textbook formula with the tracking. Both sides use the ring geometry that is set in the playground, so you can change the gradient or the radius there and see whether they still agree. The random errors of the playground are not used here.</p>
+ <div class="row"><button class="b main" id="runH" type="button">Recalculate</button><span id="msgH" class="note" role="status"></span></div>
+ <div class="cards" id="cards"></div>
+ <div class="block"><h2>Eq. (7), quadrupole by quadrupole</h2>
+  <p class="note">The paper claims that the distance of the beams from each magnetic center can be found from the separation at three neighboring BPMs. Here is the arithmetic for one ring, in the vertical plane with ideal deflectors and misalignments of 10 μm rms. Select a row to see its calculation.</p>
+  <div class="row"><label for="bendP">Misalignment <select id="bendP"><option value="symmetric">symmetric</option><option value="antisymmetric">antisymmetric</option><option value="independent">independent</option></select></label><label for="bendS">Seed <input id="bendS" type="number" min="0" step="1"></label></div>
+  <div id="bend"></div></div>
+</section>
+
+<section id="about" hidden><div class="about">
+ <h2>What is calculated</h2>
+ <p>One proton is followed through the 24 cells of the ring with a fourth-order Runge–Kutta integrator, once for the clockwise (CW) and once for the counterclockwise (CCW) beam. The spin follows the Thomas–BMT equation at the same steps. The code first finds the closed orbit, and adjusts the momentum until the spin does not turn horizontally. The vertical spin component gained in one turn, divided by the revolution time, is the rate f. The false EDM is D = (f<sub>CW</sub> − f<sub>CCW</sub>)/2. The target sensitivity of the experiment is 1 nrad/s, which corresponds to 10⁻²⁹ e·cm.</p>
+ <h2>The corrections</h2>
+ <ul><li><b>One beam:</b> the reading of the CCW beam, including the BPM offsets, is minimized with the quadrupoles by singular value decomposition.</li><li><b>Difference:</b> the separation of the two beams is explained by 48 shifts of the magnetic centers in each plane, which are then undone.</li><li><b>Difference and sum:</b> in addition, the average of the two orbits is brought back to the axis with the field and the roll of the deflectors.</li></ul>
+ <p>The corrections use only the BPM readings and the response of the ideal ring. They do not see the random errors.</p>
+ <h2>How far this page can be trusted</h2>
+ <p>This page and the simulation code of the paper were both written with the help of the AI tool Claude. The tracking of this page was written anew in JavaScript. On the same rings, the rates of a particle on the closed orbit agree to better than 0.01 nrad/s. This only shows that the code is free of slips, not that the physics is right.</p>
+ <p>Two things on this page do test the physics: the checks by hand, and the export to <a href="https://www.classe.cornell.edu/bmad/">Bmad</a>, a tracking code written at Cornell University. In the playground, any ring can be saved as a Bmad file. In our tests with misalignments of 300 μm rms, the rates f of the two codes agreed within 0.01%; with the deflector errors of Table II, within 0.3%.</p>
+ <h2>What is not included</h2>
+ <p>RF cavities, sextupoles, fields of the beams on each other, and quadrupole components of imperfect deflectors. Beam oscillations are included only where the page says “real beam”.</p>
+ <h2>The code</h2><p>The complete code is in this file. No library is used.</p><div id="code"></div>
+</div></section>
+</main>
+<script id="src-engine">
+/*ENGINE*/
+</script>
+<script id="src-experiments">
+/*EXPERIMENTS*/
+</script>
+<script id="src-numbers">
+/*NUMBERS*/
+</script>
+<script id="src-bmad">
+/*BMAD*/
+</script>
+<script>
+/*UI*/
+</script>
+</body></html>

@@ -1,0 +1,1013 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EDM ring simulator</title>
+<meta name="claude:search" content="Interactive beam and spin tracking simulator for a proton EDM storage ring with counter-rotating beams. The reader changes the misalignments and errors, runs one or many rings, sees both orbits and the false EDM after each correction, and recomputes every number of the accompanying paper. Also called an accelerator physics calculator, orbit correction simulator or reproducibility page.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#14171a);--ink:light-dark(#15191d,#e9ecee);--soft:light-dark(#5a636b,#a4adb5);--line:light-dark(#cfd5da,#343b41);--panel:light-dark(#f3f1ec,#1c2125);--field:light-dark(#fff,#0f1214);--cw:light-dark(#c9500a,#f08a45);--ccw:light-dark(#0b63a5,#5fb0ec);--sum:light-dark(#a87900,#dcae35);--one:light-dark(#8a9299,#7d868d);--ok:light-dark(#1f7a4d,#57c08a);--no:light-dark(#b3261e,#ff8a80);--act:light-dark(#0b4f82,#5fb0ec);--acttext:light-dark(#fff,#0d1114)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+header,main{padding-inline:max(16px,3vw)}
+header{padding-top:20px;border-bottom:1px solid var(--line)}
+h1{font-size:clamp(26px,3.2vw,36px);line-height:1.1;margin:0;font-weight:600}
+header p{margin:6px 0 14px;color:var(--soft);max-width:78ch}
+h2{font-size:21px;line-height:1.25;margin:0 0 6px;font-weight:600}h3{font-size:16px;margin:0;font-weight:600}
+nav{display:flex;gap:4px;overflow-x:auto}
+nav button{all:unset;cursor:pointer;padding:10px 14px;white-space:nowrap;border-bottom:3px solid transparent;color:var(--soft);font-weight:500}
+nav button[aria-selected=true]{color:var(--ink);border-color:var(--ink)}
+main{padding-block:22px 60px}
+section[hidden]{display:none}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid var(--act);outline-offset:2px}
+.b{font:inherit;font-weight:500;min-height:40px;padding:6px 16px;border-radius:6px;border:1px solid var(--line);background:var(--field);color:var(--ink);cursor:pointer}
+.b.main{background:var(--act);border-color:var(--act);color:var(--acttext)}.b:disabled{opacity:.5;cursor:default}
+.small{min-height:34px;padding:3px 12px;font-size:14px}
+input,select,textarea{font:inherit;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:6px;padding:5px 8px;min-height:36px}
+input[type=checkbox]{min-height:0;width:18px;height:18px;margin:0;accent-color:var(--act);flex:none}
+textarea{width:100%;resize:vertical}
+.play{display:grid;grid-template-columns:minmax(0,330px) minmax(0,1fr);gap:26px;align-items:start}
+.params{background:var(--panel);padding:16px;border-radius:8px}
+.params h3{margin:16px 0 4px}.params h3:first-child{margin-top:0}
+.f{display:grid;grid-template-columns:minmax(0,1fr) 88px 74px;gap:8px;align-items:center;padding:3px 0;font-size:15px}
+.f input,.f select{width:100%}.f span:last-child{color:var(--soft);font-size:14px}.f.wide{grid-template-columns:minmax(0,1fr) 170px}
+.presets{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.row{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}.row label{display:flex;gap:8px;align-items:center;font-size:15px}.row input[type=number]{width:92px}
+.checks{margin:10px 0 0}
+.note{color:var(--soft);font-size:15px;max-width:78ch;margin:6px 0}
+.block{margin-top:26px;padding-top:20px;border-top:1px solid var(--line)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px;font-variant-numeric:tabular-nums}
+th{font-weight:500;color:var(--soft);text-align:right;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:bottom;font-size:14px}
+td{text-align:right;padding:7px 8px;white-space:nowrap;border-bottom:1px solid var(--line);vertical-align:top}
+th:first-child,td:first-child{text-align:left;padding-left:0}td.l,th.l{text-align:left}#ntable td{white-space:normal}#ntable td.v{white-space:nowrap}
+td.v{font-weight:600}
+tr.on td{background:var(--panel)}#bend thead th{position:sticky;top:0;background:var(--bg)}tr.pick{cursor:pointer}
+.stage{display:inline-flex;gap:8px;align-items:center}.dot{width:11px;height:11px;border-radius:50%;flex:none}
+svg{display:block;width:100%;overflow:visible;font-size:13px}svg text{fill:var(--soft)}svg .t{fill:var(--ink)}
+.legend{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;color:var(--soft);margin:6px 0}.legend i{display:inline-block;width:20px;height:3px;vertical-align:middle;margin-right:7px;border-radius:2px}
+progress{width:min(100%,340px);height:10px;accent-color:var(--act)}
+.group{margin-top:24px}.gh{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;padding-bottom:4px;border-bottom:2px solid var(--ink)}
+.ok{color:var(--ok);font-weight:600}.no{color:var(--no);font-weight:600}
+#ntable table{table-layout:fixed}#ntable td:nth-child(1){min-width:104px;color:var(--soft)}
+.score{font-size:19px;font-weight:600}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));gap:26px 30px;margin-top:18px}
+.card{border-top:2px solid var(--ink);padding-top:10px;display:flex;flex-direction:column}.card p{margin:6px 0 10px;font-size:15px;color:var(--soft)}
+.formula{font-size:18px;font-weight:500;margin:6px 0}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:auto}.pair b{display:block;font-size:22px;font-weight:600;font-variant-numeric:tabular-nums}.pair span{font-size:14px;color:var(--soft)}
+details{margin-top:12px}summary{cursor:pointer;font-weight:500;padding:6px 0}
+pre{background:var(--panel);padding:14px;border-radius:8px;overflow:auto;max-height:460px;font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;margin:8px 0}
+.about{max-width:76ch}.about p,.about li{margin:8px 0}.about h2{margin-top:26px}.about h2:first-child{margin-top:0}
+.warn{border:1px solid var(--no);color:var(--no);border-radius:6px;padding:10px 14px;margin:12px 0}
+@media(max-width:900px){.play{grid-template-columns:minmax(0,1fr)}.params{order:2}}
+@media(max-width:600px){#ntable thead,#ntable colgroup{display:none}#ntable table,#ntable tbody{display:block}#ntable tr{display:grid;grid-template-columns:1fr 1fr;column-gap:14px;padding:10px 0;border-bottom:1px solid var(--line)}#ntable td{border:0;padding:2px 0;text-align:left}#ntable td:nth-child(2){grid-column:1/-1;grid-row:1;font-weight:500}#ntable td::before{content:attr(data-l) " ";color:var(--soft);font-weight:400;font-size:13px}}
+</style></head><body>
+<header>
+<h1>EDM ring simulator</h1>
+<p>Beam and spin tracking behind “Accessing the symmetric component of quadrupole misalignment through counter-rotating closed orbits in EDM storage rings”. Everything is calculated in this browser window, and your settings and results stay there.</p>
+<nav role="tablist" aria-label="Views"><button role="tab" data-tab="play">Playground</button><button role="tab" data-tab="numbers">Numbers of the paper</button><button role="tab" data-tab="hand">Checks by hand</button><button role="tab" data-tab="about">How it works</button></nav>
+</header>
+<main>
+<section id="play"><div class="play">
+ <form class="params" id="params" onsubmit="return false"></form>
+ <div>
+  <h2>One ring</h2>
+  <div class="row"><label for="seed">Seed <input id="seed" type="number" min="0" step="1"></label><button class="b main" id="run1" type="button">Track this ring</button><button class="b" id="next1" type="button">Next seed</button><span id="msg1" class="note" role="status"></span></div>
+  <div class="row checks" id="opts"></div>
+  <div id="one"></div>
+  <div class="block"><h2>Many rings</h2><p class="note">Every seed is a different ring with new random errors. The paper quotes medians over 200 rings.</p>
+   <div class="row"><label for="rings">Rings <input id="rings" type="number" min="2" max="2000" step="1"></label><button class="b main" id="runN" type="button">Run these rings</button><button class="b" id="stopN" type="button" hidden>Stop</button><progress id="progN" max="1" value="0" hidden></progress><span id="msgN" class="note" role="status"></span></div>
+   <div id="many"></div></div>
+  <div class="block"><h2>Scan a parameter</h2><p class="note">Repeats the run above for several values of one parameter, and shows the medians.</p>
+   <div class="row"><label for="scanP">Parameter <select id="scanP"></select></label><label for="scanY">Show <select id="scanY"><option value="D">false EDM</option><option value="run">random part in a run</option></select></label><label for="scanA">from <input id="scanA" type="number" step="any"></label><label for="scanB">to <input id="scanB" type="number" step="any"></label><label for="scanK">values <input id="scanK" type="number" min="2" max="20" step="1"></label><label for="scanN">rings each <input id="scanN" type="number" min="2" max="500" step="1"></label></div>
+   <div class="row checks"><button class="b main" id="runS" type="button">Run the scan</button><button class="b" id="stopS" type="button" hidden>Stop</button><progress id="progS" max="1" value="0" hidden></progress><span id="msgS" class="note" role="status"></span></div>
+   <div id="scan"></div></div>
+ </div></div></section>
+
+<section id="numbers" hidden>
+ <h2>Every simulated number of the paper</h2>
+ <p class="note">Each number is recalculated with new random rings, not with the rings of the paper. For medians, the range shows where the median falls with 95% probability. The paper’s own medians, from 200 rings, are known to about 10%. “Agrees” means that the difference is smaller than three standard deviations of the two medians together. Tick a line when you have checked it. Ticks and notes stay in this browser.</p>
+ <div class="row"><label for="nseed">First seed <input id="nseed" type="number" min="0" step="1"></label><label for="nscale">Rings <select id="nscale"><option value="0.3">fewer (quick look)</option><option value="1">normal</option><option value="2">twice as many</option><option value="4">four times as many</option></select></label><button class="b main" id="runAll" type="button">Run everything</button><button class="b" id="stopAll" type="button" hidden>Stop</button><progress id="progA" max="1" value="0" hidden></progress><span id="msgA" class="note" role="status"></span></div>
+ <p class="score" id="score"></p>
+ <div id="ntable"></div>
+ <div class="block"><label for="notes"><h2>Notes</h2></label><textarea id="notes" rows="4" placeholder="Your remarks, for the report"></textarea><div class="row checks"><button class="b" id="report" type="button">Copy the report</button><button class="b" id="clear" type="button">Clear results and ticks</button><span id="msgR" class="note" role="status"></span></div></div>
+</section>
+
+<section id="hand" hidden>
+ <h2>Formulas you can check with a calculator</h2>
+ <p class="note">These checks do not rely on the code. Each compares a textbook formula with the tracking. Both sides use the ring geometry that is set in the playground, so you can change the gradient or the radius there and see whether they still agree. The random errors of the playground are not used here.</p>
+ <div class="row"><button class="b main" id="runH" type="button">Recalculate</button><span id="msgH" class="note" role="status"></span></div>
+ <div class="cards" id="cards"></div>
+ <div class="block"><h2>Eq. (7), quadrupole by quadrupole</h2>
+  <p class="note">The paper claims that the distance of the beams from each magnetic center can be found from the separation at three neighboring BPMs. Here is the arithmetic for one ring, in the vertical plane with ideal deflectors and misalignments of 10 μm rms. Select a row to see its calculation.</p>
+  <div class="row"><label for="bendP">Misalignment <select id="bendP"><option value="symmetric">symmetric</option><option value="antisymmetric">antisymmetric</option><option value="independent">independent</option></select></label><label for="bendS">Seed <input id="bendS" type="number" min="0" step="1"></label></div>
+  <div id="bend"></div></div>
+</section>
+
+<section id="about" hidden><div class="about">
+ <h2>What is calculated</h2>
+ <p>One proton is followed through the 24 cells of the ring with a fourth-order Runge–Kutta integrator, once for the clockwise (CW) and once for the counterclockwise (CCW) beam. The spin follows the Thomas–BMT equation at the same steps. The code first finds the closed orbit, and adjusts the momentum until the spin does not turn horizontally. The vertical spin component gained in one turn, divided by the revolution time, is the rate f. The false EDM is D = (f<sub>CW</sub> − f<sub>CCW</sub>)/2. The target sensitivity of the experiment is 1 nrad/s, which corresponds to 10⁻²⁹ e·cm.</p>
+ <h2>The corrections</h2>
+ <ul><li><b>One beam:</b> the reading of the CCW beam, including the BPM offsets, is minimized with the quadrupoles by singular value decomposition.</li><li><b>Difference:</b> the separation of the two beams is explained by 48 shifts of the magnetic centers in each plane, which are then undone.</li><li><b>Difference and sum:</b> in addition, the average of the two orbits is brought back to the axis with the field and the roll of the deflectors.</li></ul>
+ <p>The corrections use only the BPM readings and the response of the ideal ring. They do not see the random errors.</p>
+ <h2>How far this page can be trusted</h2>
+ <p>This page and the simulation code of the paper were both written with the help of the AI tool Claude. The tracking of this page was written anew in JavaScript. On the same rings, the rates of a particle on the closed orbit agree to better than 0.01 nrad/s. This only shows that the code is free of slips, not that the physics is right.</p>
+ <p>Two things on this page do test the physics: the checks by hand, and the export to <a href="https://www.classe.cornell.edu/bmad/">Bmad</a>, a tracking code written at Cornell University. In the playground, any ring can be saved as a Bmad file. In our tests with misalignments of 300 μm rms, the rates f of the two codes agreed within 0.01%; with the deflector errors of Table II, within 0.3%.</p>
+ <h2>What is not included</h2>
+ <p>RF cavities, sextupoles, fields of the beams on each other, and quadrupole components of imperfect deflectors. Beam oscillations are included only where the page says “real beam”.</p>
+ <h2>The code</h2><p>The complete code is in this file. No library is used.</p><div id="code"></div>
+</div></section>
+</main>
+<script id="src-engine">
+// engine.js: beam and spin tracking in the ring, and the orbit corrections with one and two beams.
+// Written with the help of the AI tool Claude (Anthropic), 2026-12-25. No libraries.
+//
+// Units: length m, angle rad. u = p/(mc). e = qE/(mc²) and b = qB/(mc) [1/m]. Time as ct [m].
+// Local axes: x outward, y up, s along the ring (in the CW direction). dir = +1 CW, -1 CCW.
+// Order: cell k = deflector 2k, drift, QF 2k, drift, deflector 2k+1, drift, QD 2k+1, drift.
+"use strict";
+
+const A_P = 1.792847356;   // anomalous magnetic moment of the proton
+const MC2 = 938.272046e6;   // proton rest energy [eV]
+const C_LIGHT = 299792458;   // speed of light [m/s]
+const BMC = MC2/C_LIGHT;   // mc/q [T m]
+const U0 = 1/Math.sqrt(A_P);   // magic momentum, p/(mc)
+const GAM0 = Math.hypot(1, U0), BET0 = U0/GAM0;
+const ETA_EDM = 1.88e-15;   // d_p ~ 1e-29 e cm
+
+// ---------------------------------------------------------------- ring
+// o: geometry and arrays of errors. An array that is not given is zero.
+function makeRing(o = {}) {
+  const nc = o.nc ?? 24, nq = 2*nc, z = () => new Float64Array(nq), d = a => a ? Float64Array.from(a) : z();
+  const roll = d(o.roll);
+  return { nc, nq, R0: o.R0 ?? 95.49, Lq: o.Lq ?? 0.4, Ld: o.Ld ?? 1.88, g: (o.g ?? 0.21)/BMC, eta: o.eta ?? 0,
+    stepsDefl: o.stepsDefl ?? 24, stepsQuad: o.stepsQuad ?? 8, edge: o.edge ?? 1,
+    dx: d(o.dx), dy: d(o.dy),   // position of the magnetic center of each quadrupole [m]
+    dG: d(o.dG), qr: d(o.qr),   // gradient error (relative), quadrupole roll [rad]
+    eps: d(o.eps), roll, cosR: roll.map(Math.cos), sinR: roll.map(Math.sin),   // deflector field error (relative), deflector roll [rad]
+    bx: d(o.bx).map(v => v/BMC), by: d(o.by).map(v => v/BMC), bs: d(o.bs).map(v => v/BMC) };   // stray field in each deflector [T]
+}
+function circumference(H) { return 2*Math.PI*H.R0 + 4*H.nc*H.Ld + 2*H.nc*H.Lq; }
+
+// Deflector: cylindrical capacitor, the field falls as 1/R; the roll is about the beam axis.
+let _phi = 0, _ex = 0, _ey = 0;
+function deflectorField(H, i, x, y) {
+  const e0 = -BET0*BET0*GAM0/H.R0*(1 + H.eps[i]), c = H.cosR[i], s = H.sinR[i];
+  const xp = x*c + y*s, E = e0*H.R0/(H.R0 + xp);
+  _phi = -e0*H.R0*Math.log1p(xp/H.R0); _ex = E*c; _ey = E*s;
+}
+
+// Thomas-BMT: dS/d(ct) = O x S. e, b: electric and magnetic field; eta: EDM.
+let _Ox = 0, _Os = 0, _Oy = 0;
+function bmt(gam, ux, us, uy, ex, es, ey, bx, bs, by, eta) {
+  const Bx = ux/gam, Bs = us/gam, By = uy/gam;                                    // beta
+  const cx = Bs*ey - By*es, cs = By*ex - Bx*ey, cy = Bx*es - Bs*ex;               // beta x E
+  const ub = ux*bx + us*bs + uy*by, k1 = A_P + 1/gam, k2 = A_P/(gam*(gam + 1))*ub, k3 = A_P + 1/(gam + 1);
+  _Ox = -(k1*bx - k2*ux - k3*cx); _Os = -(k1*bs - k2*us - k3*cs); _Oy = -(k1*by - k2*uy - k3*cy);
+  if (eta !== 0) {
+    const mx = Bs*by - By*bs, ms = By*bx - Bx*by, my = Bx*bs - Bs*bx, be = Bx*ex + Bs*es + By*ey, k4 = gam/(gam + 1)*be;
+    _Ox -= 0.5*eta*(ex + mx - k4*Bx); _Os -= 0.5*eta*(es + ms - k4*Bs); _Oy -= 0.5*eta*(ey + my - k4*By);
+  }
+}
+// Derivatives. v = [x, y, ux, uy, Sx, Ss, Sy, ct]
+let _H = null, _i = 0, _W = 0, _yon = 1, _gr = 0, _dx = 0, _dy = 0, _gam = 0, _c2 = 1, _s2 = 0;
+function dDeflector(v, d) {   // inside a deflector, per angle
+  const H = _H, i = _i; deflectorField(H, i, v[0], v[1]);
+  const gam = _W - _phi, ex = _ex, ey = _ey, ux = v[2], uy = v[3], us = _yon*Math.sqrt(gam*gam - 1 - ux*ux - uy*uy);
+  const R = H.R0 + v[0], dt = R*gam/us, bx = H.bx[i], by = H.by[i], bs = H.bs[i];
+  d[0] = R*ux/us; d[1] = R*uy/us;
+  d[2] = us + dt*(ex + (us*by - uy*bs)/gam); d[3] = dt*(ey + (ux*bs - us*bx)/gam);
+  bmt(gam, ux, us, uy, ex, 0, ey, bx, bs, by, H.eta);
+  const Sx = v[4], Ss = v[5], Sy = v[6];
+  d[4] = dt*(_Os*Sy - _Oy*Ss) + Ss; d[5] = dt*(_Oy*Sx - _Ox*Sy) - Sx; d[6] = dt*(_Ox*Ss - _Os*Sx); d[7] = dt;
+}
+function dStraight(v, d) {   // quadrupole and drift, per length
+  const gam = _gam, ux = v[2], uy = v[3], us = _yon*Math.sqrt(gam*gam - 1 - ux*ux - uy*uy), dt = gam/us;
+  d[0] = ux/us; d[1] = uy/us; d[7] = dt;
+  if (_gr === 0) { d[2] = d[3] = d[4] = d[5] = d[6] = 0; return; }
+  const X = v[0] - _dx, Y = v[1] - _dy, bx = _gr*(Y*_c2 - X*_s2), by = _gr*(X*_c2 + Y*_s2);
+  d[2] = dt*us*by/gam; d[3] = -dt*us*bx/gam;
+  bmt(gam, ux, us, uy, 0, 0, 0, bx, 0, by, _H.eta);
+  const Sx = v[4], Ss = v[5], Sy = v[6];
+  d[4] = dt*(_Os*Sy - _Oy*Ss); d[5] = dt*(_Oy*Sx - _Ox*Sy); d[6] = dt*(_Ox*Ss - _Os*Sx);
+}
+const _k1 = new Float64Array(8), _k2 = new Float64Array(8), _k3 = new Float64Array(8), _k4 = new Float64Array(8), _t = new Float64Array(8);
+function rk4(f, v, h, n) {   // fourth-order Runge-Kutta
+  for (let s = 0; s < n; s++) {
+    f(v, _k1); for (let j = 0; j < 8; j++) _t[j] = v[j] + h/2*_k1[j];
+    f(_t, _k2); for (let j = 0; j < 8; j++) _t[j] = v[j] + h/2*_k2[j];
+    f(_t, _k3); for (let j = 0; j < 8; j++) _t[j] = v[j] + h*_k3[j];
+    f(_t, _k4); for (let j = 0; j < 8; j++) v[j] += h/6*(_k1[j] + 2*_k2[j] + 2*_k3[j] + _k4[j]);
+  }
+}
+// Edge of a deflector: the kinetic energy changes by the potential, and the longitudinal fringe field also turns the spin.
+function crossEdge(H, v, dphi) {
+  const gm = _gam - 0.5*dphi, us = _yon*Math.sqrt(gm*gm - 1 - v[2]*v[2] - v[3]*v[3]), I = -dphi/us, k = A_P + 1/(gm + 1);
+  if (H.edge === 1) {
+    const rx = -k*v[3]*I, ry = k*v[2]*I, Sx = v[4], Ss = v[5], Sy = v[6];
+    v[4] += -ry*Ss; v[5] += ry*Sx - rx*Sy; v[6] += rx*Ss;
+  }
+  _gam -= dphi;
+}
+function deflector(H, i, v) {
+  _i = i; deflectorField(H, i, v[0], v[1]); if (H.edge) crossEdge(H, v, _phi);
+  _W = _gam + _phi; rk4(dDeflector, v, _yon*Math.PI/H.nc/H.stepsDefl, H.stepsDefl);
+  deflectorField(H, i, v[0], v[1]); _gam = _W - _phi; if (H.edge) crossEdge(H, v, -_phi);
+}
+function straight(v, L, gr, dx, dy, roll, n) {
+  _gr = gr; _dx = dx; _dy = dy; _c2 = Math.cos(2*roll); _s2 = Math.sin(2*roll); rk4(dStraight, v, _yon*L/n, n);
+}
+let turnCounter = 0;
+// One turn. v: [x, y, ux, uy, Sx, Ss, Sy, ct]; gam: energy. orbit: x, y in each quadrupole (average of entrance and exit)
+function oneTurn(H, dir, gam, v, orbit, count = 8*H.nc) {
+  _H = H; _yon = dir; _gam = gam; turnCounter++; const N = 8*H.nc;
+  for (let m = 0; m < count; m++) {
+    const id = dir > 0 ? (1 + m) % N : (N - m) % N, k = id >> 3, e = id & 7;
+    if (e === 0 || e === 4) deflector(H, 2*k + (e >> 2), v);
+    else if (e === 2 || e === 6) {
+      const q = 2*k + (e === 6 ? 1 : 0), x0 = v[0], y0 = v[1];
+      straight(v, H.Lq, (e === 2 ? 1 : -1)*H.g*(1 + H.dG[q]), H.dx[q], H.dy[q], H.qr[q], H.stepsQuad);
+      if (orbit) { orbit[2*q] = 0.5*(x0 + v[0]); orbit[2*q + 1] = 0.5*(y0 + v[1]); }
+    } else straight(v, H.Ld, 0, 0, 0, 0, 1);
+  }
+}
+function startAt(q4, delta, dir) { const v = new Float64Array(8); v.set(q4); v[5] = dir; return [v, Math.hypot(1, U0*(1 + delta))]; }
+
+// ---------------------------------------------------------------- closed orbit and spin
+function turnMatrix(H, dir, h = 1e-6) {
+  const M = []; for (let i = 0; i < 4; i++) M.push(new Float64Array(4));
+  for (let j = 0; j < 4; j++) {
+    const a = [0, 0, 0, 0], b = [0, 0, 0, 0]; a[j] = h; b[j] = -h; const [p, g] = startAt(a, 0, dir), [n] = startAt(b, 0, dir);
+    oneTurn(H, dir, g, p); oneTurn(H, dir, g, n); for (let i = 0; i < 4; i++) M[i][j] = (p[i] - n[i])/(2*h);
+  }
+  return M;
+}
+function inverse(M) {
+  const n = M.length, A = M.map((r, i) => [...r, ...M.map((_, j) => +(i === j))]);
+  for (let c = 0; c < n; c++) {
+    let p = c; for (let r = c + 1; r < n; r++) if (Math.abs(A[r][c]) > Math.abs(A[p][c])) p = r; [A[c], A[p]] = [A[p], A[c]];
+    const d = A[c][c]; for (let k = 0; k < 2*n; k++) A[c][k] /= d;
+    for (let r = 0; r < n; r++) if (r !== c) { const f = A[r][c]; for (let k = 0; k < 2*n; k++) A[r][k] -= f*A[c][k]; }
+  }
+  return A.map(r => r.slice(n));
+}
+function newtonMatrix(H, dir) { const J = turnMatrix(H, dir); return inverse(J.map((r, i) => r.map((v, j) => (i === j) - v))); }
+
+// Closed orbit (the path that repeats every turn), and the spin precession of one turn on it
+function closedOrbit(H, dir, delta, T, q0) {
+  // The spin is sensitive to the vertical position (3e-3 nrad/s for 1e-16 m), so y is converged to rounding level; x is limited to ~1e-14 m.
+  let q = q0 ? q0.slice() : [0, 0, 0, 0], v, g;
+  for (let n = 0; n < 14; n++) {
+    [v, g] = startAt(q, delta, dir); oneTurn(H, dir, g, v);
+    const r = [v[0] - q[0], v[1] - q[1], v[2] - q[2], v[3] - q[3]], bx = Math.max(Math.abs(r[0]), Math.abs(r[2])), by = Math.max(Math.abs(r[1]), Math.abs(r[3]));
+    if ((bx < 2e-14 + 1e-13*Math.abs(q[0]) && by < 1e-18 + 5e-16*Math.abs(q[1])) || !(bx < 10)) break;
+    for (let i = 0; i < 4; i++) q[i] += T[i][0]*r[0] + T[i][1]*r[1] + T[i][2]*r[2] + T[i][3]*r[3];
+  }
+  const t = v[7]/C_LIGHT; return { q, f: v[6]/t, w: v[4]*dir/t, T: t };   // f: vertical, w: horizontal spin precession [rad/s]
+}
+// The momentum of the beam is adjusted so that its spin does not turn horizontally (feedback of the experiment).
+// from: an earlier result for a similar ring, used only as the first guess.
+function frozenSpin(H, dir, T, from) {
+  T = T ?? newtonMatrix(H, dir); let d0 = from ? from.delta : 0, a = closedOrbit(H, dir, d0, T, from?.q), slope = from?.slope;
+  let d1 = slope && Math.abs(a.w) > 1e-10 ? d0 - a.w/slope : d0 + 1e-7, b = closedOrbit(H, dir, d1, T, a.q);
+  for (let n = 0; n < 8 && Math.abs(b.w) > 1e-10 && b.w !== a.w; n++) {
+    slope = (b.w - a.w)/(d1 - d0); const d2 = d1 - b.w/slope; d0 = d1; a = b; d1 = d2; b = closedOrbit(H, dir, d1, T, a.q);
+  }
+  const orbit = new Float64Array(2*H.nq), [v, g] = startAt(b.q, d1, dir); oneTurn(H, dir, g, v, orbit);
+  return { f: b.f*1e9, w: b.w, delta: d1, q: b.q, T: b.T, slope, orbit };   // f [nrad/s]
+}
+function twoBeams(H, T) { const cw = frozenSpin(H, 1, T?.[1]), ccw = frozenSpin(H, -1, T?.[-1]); return { cw, ccw, D: (cw.f - ccw.f)/2 }; }
+// Optics of one cell of the ideal ring: beta functions along the cell, and the tunes. Starts at the exit of a deflector.
+function optics(H, dir) {
+  const h = 1e-6, P = [];   // P[j]: positions of the particle that starts with only coordinate j displaced
+  for (let j = 0; j < 4; j++) {
+    const q = [0, 0, 0, 0]; q[j] = h; const [v, g] = startAt(q, 0, dir), L = []; let s = 0; _H = H; _yon = dir; _gam = g;
+    const put = type => L.push({ s, type, x: v[0]/h, y: v[1]/h, ux: v[2]/h, uy: v[3]/h }); put("");
+    for (let m = 0; m < 8; m++) {
+      const e = dir > 0 ? (1 + m) % 8 : (8 - m) % 8;
+      if (e % 4 === 0) {                                      // deflector, in slices
+        const ang = Math.PI/H.nc, n = 12; deflectorField(H, 0, v[0], v[1]); crossEdge(H, v, _phi); _i = 0; _W = _gam + _phi;
+        for (let k = 0; k < n; k++) { rk4(dDeflector, v, dir*ang/n/4, 4); s += ang*H.R0/n; put("deflector"); }
+        deflectorField(H, 0, v[0], v[1]); _gam = _W - _phi; crossEdge(H, v, -_phi);
+      } else {
+        const quad = e === 2 || e === 6, len = quad ? H.Lq : H.Ld, n = 6;
+        for (let k = 0; k < n; k++) { straight(v, len/n, quad ? (e === 2 ? 1 : -1)*H.g : 0, 0, 0, 0, 4); s += len/n; put(e === 2 ? "QF" : e === 6 ? "QD" : "drift"); }
+      }
+    }
+    P.push(L);
+  }
+  const n = P[0].length - 1, out = { s: P[0].map(o => o.s), type: P[0].map(o => o.type), beta: {}, Q: {} };
+  for (const [c, u, j] of [["x", "ux", 0], ["y", "uy", 1]]) {
+    const a = P[j][n][c], b = P[j + 2][n][c]*U0, dd = P[j + 2][n][u]*1, cs = (a + dd)/2, sn = Math.sign(b)*Math.sqrt(1 - cs*cs), be = b/sn, al = (a - dd)/(2*sn);
+    out.beta[c] = P[j].map((o, k) => { const m1 = o[c], m2 = P[j + 2][k][c]*U0; return m1*m1*be - 2*m1*m2*al + m2*m2*(1 + al*al)/be; });
+    out.Q[c] = H.nc*Math.acos(cs)/(2*Math.PI);
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------- linear algebra (arrays of rows)
+// Singular value decomposition A = U diag(s) V^T (one-sided Jacobi)
+function svd(A) {
+  const m = A.length, n = A[0].length, U = [], V = [];
+  for (let j = 0; j < n; j++) { U.push(Float64Array.from({ length: m }, (_, i) => A[i][j])); const e = new Float64Array(n); e[j] = 1; V.push(e); }
+  for (let rounds = 0; rounds < 60; rounds++) {
+    let worst = 0;
+    for (let p = 0; p < n - 1; p++) for (let q = p + 1; q < n; q++) {
+      const a = U[p], b = U[q]; let x = 0, y = 0, z = 0; for (let i = 0; i < m; i++) { x += a[i]*a[i]; y += b[i]*b[i]; z += a[i]*b[i]; }
+      const k = Math.abs(z)/Math.sqrt(x*y || 1); if (k < 1e-15) continue; worst = Math.max(worst, k);
+      const t0 = (y - x)/(2*z), t = Math.sign(t0 || 1)/(Math.abs(t0) + Math.sqrt(1 + t0*t0)), c = 1/Math.sqrt(1 + t*t), s = c*t;
+      for (let i = 0; i < m; i++) { const u = a[i]; a[i] = c*u - s*b[i]; b[i] = s*u + c*b[i]; }
+      const g = V[p], h = V[q]; for (let i = 0; i < n; i++) { const u = g[i]; g[i] = c*u - s*h[i]; h[i] = s*u + c*h[i]; }
+    }
+    if (worst < 1e-14) break;
+  }
+  const s = U.map(u => Math.sqrt(u.reduce((t, x) => t + x*x, 0))), order = s.map((_, i) => i).sort((i, j) => s[j] - s[i]);
+  return { s: order.map(i => s[i]), U: order.map(i => s[i] > 0 ? U[i].map(x => x/s[i]) : U[i]), V: order.map(i => V[i]) };   // U[k], V[k]: k-th column
+}
+// Pseudoinverse: singular values below cut * largest are dropped. scale: columns are first brought to unit length.
+function pseudoInverse(A, cut, scale = false) {
+  const n = A[0].length, len = new Float64Array(n).fill(1);
+  if (scale) for (let j = 0; j < n; j++) len[j] = Math.sqrt(A.reduce((t, r) => t + r[j]*r[j], 0));
+  const { s, U, V } = svd(A.map(r => r.map((v, j) => v/len[j]))), P = []; for (let i = 0; i < n; i++) P.push(new Float64Array(A.length));
+  s.forEach((x, k) => { if (x <= cut*s[0]) return; for (let i = 0; i < n; i++) { const c = V[k][i]/x/len[i]; for (let j = 0; j < A.length; j++) P[i][j] += c*U[k][j]; } });
+  return P;
+}
+const mul = (A, v) => A.map(r => { let t = 0; for (let j = 0; j < r.length; j++) t += r[j]*v[j]; return t; });
+const column = (orbit, i) => Array.from({ length: orbit.length/2 }, (_, q) => orbit[2*q + i]);
+const sub = (a, b) => a.map((v, j) => v - b[j]), add = (a, b) => a.map((v, j) => v + b[j]);
+const rms = a => Math.sqrt(a.reduce((t, v) => t + v*v, 0)/a.length), mean = a => a.reduce((t, v) => t + v, 0)/a.length;
+const demean = a => { const m = mean(a); return a.map(v => v - m); };
+const rms2 = (...d) => rms([].concat(...d));   // two planes together
+
+// ---------------------------------------------------------------- response matrices (ideal ring, by tracking)
+// R[plane][dir]: change of the orbit when a quadrupole center moves by 1 um. The ring repeats nc times: two quadrupoles are tracked, the others follow by shifting.
+const _cache = new Map();
+function responses(geo) {
+  const key = JSON.stringify([geo.nc, geo.R0, geo.Lq, geo.Ld, geo.g, geo.stepsDefl, geo.stepsQuad]); if (_cache.has(key)) return _cache.get(key);
+  const H0 = makeRing(geo), nq = H0.nq, h = 1e-6, R = [{}, {}], T = { 1: newtonMatrix(H0, 1), [-1]: newtonMatrix(H0, -1) }, empty = {};
+  for (const b of [1, -1]) { empty[b] = frozenSpin(H0, b, T[b]).orbit; for (const i of [0, 1]) R[i][b] = Array.from({ length: nq }, () => new Float64Array(nq)); }
+  for (const i of [0, 1]) for (const j of [0, 1]) {
+    const v = new Float64Array(nq); v[j] = h; const H = makeRing({ ...geo, [i ? "dy" : "dx"]: v });
+    for (const b of [1, -1]) { const y = frozenSpin(H, b, T[b]).orbit; for (let q = 0; q < nq; q++) for (let k = 0; k < nq/2; k++) R[i][b][(q + 2*k) % nq][j + 2*k] = (y[2*q + i] - empty[b][2*q + i])/h; }
+  }
+  const o = { R, oneBeam: {}, diff: [0, 1].map(i => pseudoInverse(R[i][1].map((r, q) => r.map((v, j) => v - R[i][-1][q][j])), 1e-3, true)) };
+  _cache.set(key, o); return o;
+}
+
+// ---------------------------------------------------------------- machine: one ring with its errors and corrections
+class Machine {
+  // geo: geometry; h: arrays of errors {dG, qr, eps, roll, bpm:[x,y], beamDiff:[x,y], bx, by, bs}; sn: BPM noise [m]; random(): unit normal random numbers
+  constructor(geo, h, sn, random) {
+    this.last = {}; this.geo = geo; this.h = h; this.sn = sn; this.rnd = random; this.K = responses(geo); this.nq = 2*(geo.nc ?? 24); this.T = {};
+    const z = () => new Array(this.nq).fill(0); for (const k of ["dG", "qr", "eps", "roll", "bx", "by", "bs"]) h[k] ??= z(); h.bpm ??= [z(), z()]; h.beamDiff ??= [z(), z()];
+  }
+  ring(v, pol = 1, eta = 0) { const h = this.h, g = this.geo; return makeRing({ ...g, g: pol*(g.g ?? 0.21), eta, dx: v[0], dy: v[1], dG: h.dG, qr: h.qr, eps: h.eps, roll: h.roll, bx: h.bx, by: h.by, bs: h.bs }); }
+  newton(pol, b) { return this.T[[pol, b]] ??= newtonMatrix(this.ring([new Array(this.nq).fill(0), new Array(this.nq).fill(0)], pol), b); }
+  refresh() { this.T = {}; }
+  measure(v, pol = 1, eta = 0) {   // both beams: f, D, orbits
+    const H = this.ring(v, pol, eta), L = this.last, a = L[[pol, 1]] = frozenSpin(H, 1, this.newton(pol, 1), L[[pol, 1]]), b = L[[pol, -1]] = frozenSpin(H, -1, this.newton(pol, -1), L[[pol, -1]]);
+    return { D: (a.f - b.f)/2, S: (a.f + b.f)/2, cw: a, ccw: b, y: { 1: [column(a.orbit, 0), column(a.orbit, 1)], [-1]: [column(b.orbit, 0), column(b.orbit, 1)] } };
+  }
+  D(v, pol = 1, eta = 0) { return this.measure(v, pol, eta).D; }
+  noise() { return Array.from({ length: this.nq }, () => this.sn ? this.sn*this.rnd() : 0); }
+  separation(v, pol = 1) { const { y } = this.measure(v, pol); return [0, 1].map(i => { const a = this.noise(), b = this.noise(), f = this.h.beamDiff[i]; return y[1][i].map((x, q) => x + a[q] - y[-1][i][q] - b[q] + f[q]); }); }
+  // 1) difference of the two beams: find the 48 center shifts that explain the separation, and undo them
+  correctDifference(v, pol = 1, steps = 3) { for (let n = 0; n < steps; n++) { const s = this.separation(v, pol); v = [0, 1].map(i => sub(v[i], mul(this.K.diff[i], s[i]).map(x => pol*x))); } return v; }
+  // 2) one beam (CCW): minimize the BPM reading; small singular values are dropped
+  correctOneBeam(v, cut = 0.03, steps = 3) {
+    const P = this.K.oneBeam[cut] ??= [0, 1].map(i => pseudoInverse(this.K.R[i][-1], cut));
+    for (let n = 0; n < steps; n++) { const { y } = this.measure(v); v = [0, 1].map(i => { const g = this.noise(); return sub(v[i], mul(P[i], y[-1][i].map((x, q) => x + this.h.bpm[i][q] + g[q]))); }); } return v;
+  }
+  commonPath(v) { const { y } = this.measure(v); return [0, 1].map(i => y[1][i].map((x, q) => (x + y[-1][i][q])/2)); }
+  centerDistance(v) { return rms2(...this.commonPath(v).map((c, i) => sub(c, v[i]))); }   // from the middle of the two beams to the magnetic centers [m]
+  // 3) sum: bring the common path back to the axis with the deflector field (horizontal) and a small roll (vertical)
+  correctSum(v, sd, offset = 1e-4, rounds = 3) {
+    const A = this.K.sum ??= sumResponse(this.geo); const sn = this.sn; this.sn = 0; v = this.correctDifference(v, 1, 5);
+    for (let n = 0; n < rounds; n++) {
+      for (const i of [0, 1]) {
+        const m = add(this.commonPath(v)[i], this.h.bpm[i]), { s, U, V } = A[i], d = new Array(this.nq).fill(0);
+        s.forEach((x, k) => { let c = 0; for (let q = 0; q < this.nq; q++) c += U[k][q]*m[q]; c *= x*sd*sd/((x*sd)**2 + offset**2); for (let j = 0; j < this.nq; j++) d[j] -= V[k][j]*c; });
+        const e = i ? "roll" : "eps"; this.h[e] = add(this.h[e], demean(d));
+      }
+      this.refresh(); v = this.correctDifference(v, 1, 4);
+    }
+    this.sn = sn; return v;
+  }
+}
+// Deflector error -> common path (with the quadrupole centers brought to the beams each time), decomposed by SVD
+function sumResponse(geo) {
+  const nq = 2*(geo.nc ?? 24), z = () => new Array(nq).fill(0);
+  return [0, 1].map(i => {
+    const A = Array.from({ length: nq }, () => new Float64Array(nq));
+    for (const j of [0, 1]) {
+      let e = z(); e[j] = 1e-6; e = demean(e); const M = new Machine(geo, { [i ? "roll" : "eps"]: e }, 0, null), x = M.commonPath(M.correctDifference([z(), z()], 1, 4))[i];
+      for (let q = 0; q < nq; q++) for (let k = 0; k < nq/2; k++) A[(q + 2*k) % nq][j + 2*k] = x[q]/1e-6;
+    }
+    return svd(A);
+  });
+}
+
+// ---------------------------------------------------------------- oscillating particle
+// Vertical spin rate of a particle that oscillates around the closed orbit with the given emittance, minus the rate on the closed orbit [nrad/s]
+function oscillation(H, dir, T, plane, emittance, phase, N = 300) {
+  const r = frozenSpin(H, dir, T), J = turnMatrix(H, dir), i = plane, a11 = J[i][i], a12 = J[i][i + 2], a22 = J[i + 2][i + 2];
+  const c = (a11 + a22)/2, s = Math.sign(a12)*Math.sqrt(1 - c*c), be = a12/s*U0, al = (a11 - a22)/(2*s);
+  const kick = [0, 0, 0, 0]; kick[i] = Math.sqrt(2*emittance*be)*Math.cos(phase); kick[i + 2] = -Math.sqrt(2*emittance/be)*(al*Math.cos(phase) + Math.sin(phase))*U0;
+  let sumW = 0; const w = Array.from({ length: N }, (_, n) => { const t = (n + 0.5)/N, p = Math.exp(-1/(t*(1 - t))); sumW += p; return p; });
+  const follow = d => { const k = closedOrbit(H, dir, d, T, r.q), [v, g] = startAt(k.q.map((x, j) => x + kick[j]), d, dir); let y0 = 0, x0 = 0, F = 0, W = 0; for (let n = 0; n < N; n++) { oneTurn(H, dir, g, v); F += w[n]*(v[6] - y0); W += w[n]*(v[4] - x0); y0 = v[6]; x0 = v[4]; } const t = v[7]/C_LIGHT/N*sumW; return [F/t*1e9, W/t]; };
+  let d0 = r.delta, a = follow(d0), d1 = d0 + 1e-7, b = follow(d1); for (let n = 0; n < 2 && b[1] !== a[1]; n++) { const d2 = d1 - b[1]*(d1 - d0)/(b[1] - a[1]); d0 = d1; a = b; d1 = d2; b = follow(d1); }
+  return b[0] - r.f;
+}
+
+// ---------------------------------------------------------------- random numbers (same seeds, same result)
+function makeRandom(...seeds) {
+  let h = 1779033703 ^ seeds.length; for (const t of seeds) { h = Math.imul(h ^ (t + 0x9e3779b9), 3432918353); h = h << 13 | h >>> 19; }
+  const s = () => { h = Math.imul(h ^ (h >>> 16), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); return (h ^= h >>> 16) >>> 0; };
+  let a = s(), b = s(), c = s(), d = s(), spare = null;
+  const u = () => { const t = (a + b | 0) + d | 0; d = d + 1 | 0; a = b ^ b >>> 9; b = c + (c << 3) | 0; c = c << 21 | c >>> 11; c = c + t | 0; return ((t >>> 0) + 0.5)/4294967296; };
+  for (let i = 0; i < 20; i++) u();
+  return () => { if (spare !== null) { const y = spare; spare = null; return y; } const r = Math.sqrt(-2*Math.log(u())), f = 2*Math.PI*u(); spare = r*Math.sin(f); return r*Math.cos(f); };
+}
+
+if (typeof module !== "undefined") module.exports = { A_P, MC2, C_LIGHT, BMC, U0, GAM0, BET0, ETA_EDM, makeRing, circumference, oneTurn, startAt, turnMatrix, newtonMatrix, closedOrbit, frozenSpin, twoBeams, optics, svd, pseudoInverse, mul, column, sub, add, rms, rms2, mean, demean, responses, Machine, sumResponse, oscillation, makeRandom, turnCount: () => turnCounter };
+</script>
+<script id="src-experiments">
+// experiments.js: random errors, and one calculation for every simulated number of the paper.
+// Written with the help of the AI tool Claude (Anthropic), 2026-12-25.
+"use strict";
+if (typeof module !== "undefined") Object.assign(globalThis, require("./engine.js"));
+
+// ---------------------------------------------------------------- parameters (units as shown in the interface)
+const DEFAULTS = {
+  nc: 24, R0: 95.49, Lq: 0.4, Ld: 1.88, g: 0.21, stepsDefl: 24, stepsQuad: 8,
+  misalign: 10, pattern: "independent", manual: "", gradErr: 0.2, quadRoll: 0.2,          // um, -, -, %, mrad
+  bpmOffset: 100, bpmNoise: 14, beamDiff: 0,                                             // um, nm, nm
+  deflField: 0, deflRoll: 0, Bx: 0, By: 0, Bs: 0,                                        // 1e-4, mrad, nT
+  edm: 0, polarity: 1, cut: 0.03, steps: 5, rounds: 3,                                   // 1e-29 e cm
+  atl: 1e-5, runLength: 1020, interval: 60                                               // um^2/(s m), s, s
+};
+const geometry = p => ({ nc: p.nc, R0: p.R0, Lq: p.Lq, Ld: p.Ld, g: p.g, stepsDefl: p.stepsDefl, stepsQuad: p.stepsQuad });
+const spacing = p => circumference(makeRing(geometry(p)))/(2*p.nc);
+// symmetric part: QF and QD of a cell move together; antisymmetric part: in opposite directions
+const symmetric = d => d.map((_, j) => (d[j & ~1] + d[j | 1])/2);
+const antisymmetric = d => sub(d, symmetric(d));
+const scaleTo = (d, r) => { const s = rms(d); return d.map(v => s ? v*r/s : 0); };
+function parseManual(text, nq) {                      // lines "quadrupole dx dy" in um
+  const q = [new Array(nq).fill(0), new Array(nq).fill(0)];
+  for (const line of String(text).split(/[\n;]/)) { const w = line.trim().split(/[\s,]+/).map(Number); if (w.length >= 2 && w[0] >= 0 && w[0] < nq) { q[0][w[0]] = (w[1] || 0)*1e-6; q[1][w[0]] = (w[2] || 0)*1e-6; } }
+  return q;
+}
+// One ring: all random errors of one seed. Returns the machine and the misalignments q = [horizontal, vertical] in m.
+function drawRing(p, seed) {
+  const nq = 2*p.nc, r = makeRandom(seed, 1), arr = s => Array.from({ length: nq }, () => { const x = r(); return s*x; });
+  const walk = () => { const w = demean(arr(1)); let t = 0; return demean(w.map(x => t += x)); };
+  const m = p.misalign*1e-6, base = [arr(1), arr(1)], w = [walk(), walk()]; let q;
+  if (p.pattern === "correlated") q = w.map(d => scaleTo(d, m));                        // error between two magnets grows with the square root of their distance
+  else if (p.pattern === "symmetric") q = base.map(d => scaleTo(symmetric(d), m));
+  else if (p.pattern === "antisymmetric") q = base.map(d => scaleTo(antisymmetric(d), m));
+  else if (p.pattern === "manual") q = parseManual(p.manual, nq);
+  else q = base.map(d => d.map(x => x*m));
+  const h = {
+    dG: arr(p.gradErr*1e-2), qr: arr(p.quadRoll*1e-3), eps: demean(arr(p.deflField*1e-4)), roll: demean(arr(p.deflRoll*1e-3)),
+    bpm: [arr(p.bpmOffset*1e-6), arr(p.bpmOffset*1e-6)], beamDiff: [arr(p.beamDiff*1e-9), arr(p.beamDiff*1e-9)],
+    bx: arr(p.Bx*1e-9), by: arr(p.By*1e-9), bs: demean(arr(p.Bs*1e-9)) };
+  return { q, M: new Machine(geometry(p), h, p.bpmNoise*1e-9, makeRandom(seed, 2)) };
+}
+const quiet = (M, fn) => { const s = M.sn; M.sn = 0; const v = fn(); M.sn = s; return v; };
+const deflSize = p => Math.max(p.deflField*1e-4, p.deflRoll*1e-3, 1e-7);
+const windings = (M, v, q, g) => rms2(...[0, 1].map(i => sub(v[i], q[i])))*g*1e3;        // [mT]
+
+// Ground motion (ATL law) during a run, corrected every 'interval' with the average reading of the previous interval.
+// Returns the remaining misalignment averaged over the run; D is then evaluated with it.
+function groundMotion(p, K, rnd, runs = 1) {
+  const nq = 2*p.nc, dt = p.interval/12, n = Math.max(1, Math.round(p.runLength/p.interval)), a = Math.sqrt(p.atl*dt*spacing(p))*1e-6, out = [];
+  const A = [0, 1].map(i => K.R[i][1].map((r, q) => r.map((v, j) => v - K.R[i][-1][q][j]))), z = [0, 1].map(() => new Array(nq).fill(0)), c = [0, 1].map(() => new Array(nq).fill(0));
+  for (let r = 0; r < runs; r++) {
+    const sum = [0, 1].map(() => new Array(nq).fill(0));
+    for (let k = 0; k < n; k++) for (const i of [0, 1]) {
+      const e = new Array(nq).fill(0);
+      for (let s = 0; s < 12; s++) { const w = demean(Array.from({ length: nq }, () => a*rnd())); let t = 0; const step = demean(w.map(x => t += x)); for (let j = 0; j < nq; j++) { z[i][j] += step[j]; e[j] += (z[i][j] - c[i][j])/12; } }
+      for (let j = 0; j < nq; j++) sum[i][j] += e[j]/n;
+      const read = mul(A[i], e).map(x => x + p.bpmNoise*1e-9*Math.SQRT2*rnd()); mul(K.diff[i], read).forEach((x, j) => { c[i][j] += x; });
+    }
+    out.push(sum);
+  }
+  return out;
+}
+const shifted = (v, d) => v.map((x, i) => add(x, d[i]));
+
+// ---------------------------------------------------------------- calculations: run(p, seed) -> numbers of one ring
+const PAPER = { deflField: 1, deflRoll: 0.1 };        // Table II: 1e-4 and 0.1 mrad
+const EXPERIMENTS = {
+  ring: { title: "The ring", rings: 1, set: {}, run(p) {
+    const H = makeRing(geometry(p)), C = circumference(H), o = optics(H, -1), a = 1 + A_P*GAM0;
+    const free = makeRing({ ...geometry(p), g: 0 }), cell = [0, 2].map(j => { const q = [0, 0, 0, 0]; q[j] = 1e-6; const [v, g] = startAt(q, 0, 1); oneTurn(free, 1, g, v, null, 4); return v[j]/1e-6; });
+    return { C, T: C/BET0/C_LIGHT*1e6, Lb: Math.PI*p.R0/p.nc, pc: U0*MC2*1e-9, E0: BET0*BET0*GAM0*MC2/p.R0*1e-6, Qx: o.Q.x, Qy: o.Q.y, bx: Math.max(...o.beta.x), by: Math.max(...o.beta.y), l: C/(2*p.nc), K: p.g*p.Lq/(U0*BMC), two: cell[0] + cell[1], a };
+  } },
+  benchmark: { title: "Benchmarks of the code", rings: 4, set: { gradErr: 0, quadRoll: 0, bpmNoise: 0 }, run(p, seed) {
+    const { q, M } = drawRing(p, seed), z = q.map(d => d.map(() => 0)), D = q.map(d => d), k = f => q.map(d => d.map(x => x*f)), e = M.measure(z, 1, ETA_EDM), d1 = M.D(k(0.25)), d4 = M.D(q);
+    const fine = new Machine({ ...geometry(p), stepsDefl: 2*p.stepsDefl, stepsQuad: 2*p.stepsQuad }, { ...M.h }, 0, null), v = M.correctDifference(q, 1, 5);
+    return { zero: M.D(z), edmCW: e.cw.f, edmCCW: e.ccw.f, onlyX: M.D([q[0], z[1]]), onlyY: M.D([z[0], q[1]]), power: Math.log(Math.abs(d4/d1))/Math.log(4), step: fine.D(D) - d4, common: M.D([v[0].map(x => x + 1e-5), v[1].map(x => x + 1e-5)]) - M.D(v), D: d4 };
+  } },
+  misaligned: { title: "Misaligned quadrupoles, ideal deflectors", rings: 100, set: {}, run(p, seed) {
+    const { q, M } = drawRing(p, seed), part = f => { const v = q.map(f), m = M.measure(v); return [rms(m.y[-1][0])*1e6, rms(m.y[-1][1])*1e6, m.D]; }, w = part(x => x), s = part(symmetric), a = part(antisymmetric), v = M.correctDifference(q);
+    return { wx: w[0], wy: w[1], D: w[2], sx: s[0], sy: s[1], Ds: s[2], ax: a[0], ay: a[1], Da: a[2], one: M.D(M.correctOneBeam(q, p.cut)), two: M.D(v), dist: M.centerDistance(v)*1e6, edm: M.D(v, 1, ETA_EDM) - M.D(v), sep: separationSize(M, q) };
+  } },
+  correlated: { title: "Correlated misalignments, ideal deflectors", rings: 100, set: { pattern: "correlated" }, run(p, seed) {
+    const { q, M } = drawRing(p, seed), i = drawRing({ ...p, pattern: "independent" }, seed), nb = d => rms(d.map((x, j) => x - d[(j + 1) % d.length]));
+    return { near: rms([nb(q[0]), nb(q[1])])*1e6, D: M.D(q), one: M.D(M.correctOneBeam(q, p.cut)), two: M.D(M.correctDifference(q)), sep: separationSize(M, q), sepInd: separationSize(i.M, i.q), DInd: i.M.D(i.q) };
+  } },
+  parts: { title: "Purely symmetric or antisymmetric misalignment", rings: 100, set: { gradErr: 0, quadRoll: 0, bpmNoise: 0, bpmOffset: 0 }, run(p, seed) {
+    const { q, M } = drawRing(p, seed), f = part => { const v = q.map(d => scaleTo(part(d), p.misalign*1e-6)), m = M.measure(v), s = [0, 1].map(i => rms(sub(m.y[1][i], m.y[-1][i]))*1e6); return { v, D: m.D, sx: s[0], sy: s[1], sep: rms(s) }; }, s = f(symmetric), a = f(antisymmetric);
+    return { ax: a.sx, ay: a.sy, sx: s.sx, sy: s.sy, need: p.misalign*10/s.sep, D10: s.D*(10/s.sep)**2 };
+  } },
+  bend: { title: "Distance from three neighboring BPMs, Eq. (7)", rings: 50, set: { gradErr: 0, quadRoll: 0, bpmNoise: 0 }, run(p, seed) {
+    const { q, M } = drawRing(p, seed), n = 2*p.nc, K = p.g*p.Lq/(U0*BMC), l = spacing(p), out = {};
+    for (const [name, part] of [["s", symmetric], ["a", antisymmetric]]) {
+      const v = [new Array(n).fill(0), scaleTo(part(q[1]), p.misalign*1e-6)], m = M.measure(v), s = sub(m.y[1][1], m.y[-1][1]), mid = m.y[1][1].map((x, j) => (x + m.y[-1][1][j])/2 - v[1][j]);
+      const est = s.map((_, j) => (s[(j + n - 1) % n] - 2*s[j] + s[(j + 1) % n])/(2*l*K*(j % 2 ? 1 : -1)));                        // vertical plane: the QF defocuses the CCW beam
+      out["true_" + name] = rms(mid)*1e6; out["err_" + name] = rms(sub(est, mid))/rms(mid)*100;
+    }
+    return out;
+  } },
+  svd: { title: "Response matrix of one beam (Fig. 2)", rings: 1, set: {}, run(p) {
+    const K = responses(geometry(p)), out = { s: [], share: [] };
+    for (const i of [0, 1]) { const d = svd(K.R[i][-1]); out.s.push(d.s.map(x => x/d.s[0])); out.share.push(d.V.map(v => rms(symmetric(Array.from(v)))**2/rms(v)**2)); }
+    const n = p.nc; out.least = Math.min(...out.share.flatMap(a => a.slice(-n))); out.meanLow = mean(out.share.flatMap(a => a.slice(-n))); out.meanHigh = mean(out.share.flatMap(a => a.slice(0, n))); return out;
+  } },
+  correctors: { title: "Separate correctors in the deflectors", rings: 50, set: {}, run(p, seed) {
+    const o = {}; for (const [kind, names] of [["mag", ["by", "bx"]], ["el", ["eps", "roll"]]]) {
+      const { q, M } = drawRing(p, seed), P = correctorMatrix(p, kind, names);
+      for (let n = 0; n < 4; n++) { const s = M.separation(q); for (const i of [0, 1]) M.h[names[i]] = sub(M.h[names[i]], mul(P[i], s[i])); M.refresh(); }
+      o[kind] = M.D(q); o[kind + "Sep"] = separationSize(M, q); o[kind + "Dist"] = M.centerDistance(q)*1e6;
+    }
+    return o;
+  } },
+  deflectors: { title: "Deflector errors added", rings: 100, set: PAPER, run(p, seed) {
+    const { q, M } = drawRing(p, seed), m0 = M.measure(q), D0 = m0.D, y0 = m0.y, noise = M.sn; M.sn = 0;
+    const v1 = M.correctOneBeam(q, p.cut), y1 = M.measure(v1), a = M.correctDifference(q, 1, p.steps), move = groundMotion(p, M.K, makeRandom(seed, 3))[0];
+    const o = { D: D0, S: m0.cw.f, path0: rms2(...M.commonPath(q))*1e3, one: y1.D, other: rms2(...y1.y[1])/rms2(...y0[1]) };
+    const state = (key, v) => { const D = M.D(v); o["D" + key] = D; o["path" + key] = rms2(...M.commonPath(v))*1e3; o["wind" + key] = windings(M, v, q, p.g); o["run" + key] = M.D(shifted(v, move)) - D; };
+    state("1", a); M.correctSum(q, deflSize(p), 1e-4, p.rounds); const b = M.correctDifference(q, 1, p.steps); state("2", b);
+    o.pol = (o.D2 + M.D(M.correctDifference(q, -1, p.steps), -1))/2; M.sn = noise; return o;
+  } },
+  day: { title: "Average over one day of runs", rings: 16, set: PAPER, run(p, seed) {
+    const { q, M } = drawRing(p, seed); M.sn = 0; M.correctSum(q, deflSize(p), 1e-4, p.rounds); const v = M.correctDifference(q, 1, p.steps), D0 = M.D(v), h = 1e-7, w = [0, 1].map(i => v[i].map((_, j) => { const u = [v[0].slice(), v[1].slice()]; u[i][j] += h; return (M.D(u) - D0)/h; }));
+    const perDay = Math.round(86400/p.runLength), days = 4, r = groundMotion(p, M.K, makeRandom(seed, 4), perDay*days).map(d => [0, 1].reduce((t, i) => t + d[i].reduce((s, x, j) => s + x*w[i][j], 0), 0));
+    const day = Array.from({ length: days }, (_, k) => mean(r.slice(k*perDay, (k + 1)*perDay))); return { run: rms(r), day: rms(day), perDay };
+  } },
+  stray: { title: "Stray magnetic fields of 1 nT in the deflectors", rings: 50, set: { ...PAPER, Bx: 1, By: 1, Bs: 1 }, run(p, seed) {
+    const { q, M } = drawRing(p, seed); M.sn = 0; const both = () => (M.D(M.correctDifference(q, 1, p.steps)) + M.D(M.correctDifference(q, -1, p.steps), -1))/2, D1 = both(); M.correctSum(q, deflSize(p), 1e-4, p.rounds); const D2 = both();
+    const find = B => { const r = drawRing({ ...p, deflField: 0, deflRoll: 0, Bx: B*p.Bx, By: B*p.By, Bs: B*p.Bs }, seed); r.M.sn = 0; return r.M.correctDifference(r.q, 1, 5); }, a = find(0), b = find(1);
+    return { D1, D2, shift: rms2(...[0, 1].map(i => demean(sub(b[i], a[i]))))*1e6 };
+  } },
+  oscillation: { title: "Particles oscillating around the closed orbit", rings: 12, set: PAPER, run(p, seed) {
+    const { q, M } = drawRing(p, seed), out = {}; M.sn = 0;
+    for (const pol of [1, -1]) { const v = M.correctDifference(q, pol, p.steps), H = M.ring(v, pol); let t = M.D(v, pol);
+      for (const [i, em] of [[0, 0.214e-6], [1, 0.250e-6]]) for (const ph of [0.4, 0.4 + Math.PI]) t += (oscillation(H, 1, M.newton(pol, 1), i, em, ph) - oscillation(H, -1, M.newton(pol, -1), i, em, ph))/4;
+      out[pol > 0 ? "plus" : "minus"] = t; }
+    out.average = (out.plus + out.minus)/2; return out;
+  } },
+  average: { title: "Average deflector error of the ring", rings: 4, set: PAPER, run(p, seed) {
+    const { q, M } = drawRing(p, seed); M.sn = 0; const x = 1e-4/Math.sqrt(2*p.nc), a = M.measure(M.correctDifference(q, 1, 5)), o = {};
+    for (const key of ["roll", "eps"]) { const keep = M.h[key]; M.h[key] = keep.map(v => v + x); M.refresh(); const b = M.measure(M.correctDifference(q, 1, 5)); o[key + "S"] = Math.abs(b.cw.f)*1e-9; o[key + "P"] = Math.abs(b.cw.delta - a.cw.delta); M.h[key] = keep; M.refresh(); }
+    return o;
+  } }
+};
+function separationSize(M, v) { const { y } = M.measure(v); return rms2(...[0, 1].map(i => sub(y[1][i], y[-1][i])))*1e6; }
+const _corr = new Map();
+function correctorMatrix(p, kind, names) {            // separation caused by a corrector in one deflector, inverted
+  const key = kind + JSON.stringify(geometry(p)); if (_corr.has(key)) return _corr.get(key);
+  const nq = 2*p.nc, h = 1e-8, P = names.map((name, i) => {
+    const A = Array.from({ length: nq }, () => new Float64Array(nq));
+    for (const j of [0, 1]) { const e = new Array(nq).fill(0); e[j] = h; const M = new Machine(geometry(p), { [name]: e }, 0, null), z = new Array(nq).fill(0), { y } = M.measure([z, z]), s = sub(y[1][i], y[-1][i]); for (let q = 0; q < nq; q++) for (let k = 0; k < p.nc; k++) A[(q + 2*k) % nq][j + 2*k] = s[q]/h; }
+    return pseudoInverse(A, 1e-3);
+  }); _corr.set(key, P); return P;
+}
+
+// ---------------------------------------------------------------- playground: one ring, corrections one after the other
+// The BPM noise is left out of the corrections here, as in Fig. 4 of the paper; it enters the random part of a run (Table IV).
+const OPTIONS = { oneBeam: true, difference: true, sum: true, otherPolarity: true, run: true, oscillation: false };
+function playground(p, seed, o = OPTIONS, detail = false) {
+  const { q, M } = drawRing(p, seed), eta = p.edm*ETA_EDM, pol = p.polarity, stages = []; M.sn = 0;
+  const put = (id, v, full = true) => { const m = M.measure(v, pol, eta), mid = [0, 1].map(i => m.y[1][i].map((x, j) => (x + m.y[-1][i][j])/2));
+    const s = { id, D: m.D, fCW: m.cw.f, fCCW: m.ccw.f, path: rms2(...mid)*1e6, sep: rms2(...[0, 1].map(i => sub(m.y[1][i], m.y[-1][i])))*1e6, dist: rms2(...[0, 1].map(i => sub(mid[i], v[i])))*1e6, wind: windings(M, v, q, p.g) };
+    if (detail) { s.cw = m.y[1].map(d => d.map(x => x*1e6)); s.ccw = m.y[-1].map(d => d.map(x => x*1e6)); s.centers = v.map(d => d.map(x => x*1e6)); } stages.push(s); return s; };
+  const extras = (s, v) => {
+    if (o.otherPolarity) { const w = M.correctDifference(q, -pol, p.steps); s.Dother = M.D(w, -pol, eta); s.Dmean = (s.D + s.Dother)/2; }
+    if (o.run) s.run = M.D(shifted(v, groundMotion(p, M.K, makeRandom(seed, 3))[0]), pol, eta) - s.D;
+    if (o.oscillation) { const H = M.ring(v, pol); let t = 0; for (const [i, em] of [[0, 0.214e-6], [1, 0.250e-6]]) for (const ph of [0.4, 0.4 + Math.PI]) t += (oscillation(H, 1, M.newton(pol, 1), i, em, ph) - oscillation(H, -1, M.newton(pol, -1), i, em, ph))/4; s.osc = t; } };
+  put("none", q);
+  if (o.oneBeam && pol > 0) put("oneBeam", M.correctOneBeam(q, p.cut));
+  if (o.difference) { const v = M.correctDifference(q, pol, p.steps); extras(put("difference", v), v); }
+  if (o.sum) { M.correctSum(q, deflSize(p), Math.max(p.bpmOffset, 1e-3)*1e-6, p.rounds); const v = M.correctDifference(q, pol, p.steps); extras(put("sum", v), v); }
+  return { seed, stages };
+}
+
+if (typeof module !== "undefined") module.exports = { DEFAULTS, EXPERIMENTS, PAPER, OPTIONS, geometry, spacing, drawRing, playground, symmetric, antisymmetric, groundMotion };
+</script>
+<script id="src-numbers">
+// numbers.js: every simulated number of the paper, where it stands, and how it is recomputed.
+// Written with the help of the AI tool Claude (Anthropic), 2026-12-25.
+"use strict";
+if (typeof module !== "undefined") Object.assign(globalThis, require("./engine.js"), require("./experiments.js"));
+
+const absSorted = a => a.map(Math.abs).sort((x, y) => x - y);
+const median = a => { const s = absSorted(a), n = s.length; return n % 2 ? s[n >> 1] : (s[n/2 - 1] + s[n/2])/2; };
+const med = k => R => median(R.map(r => r[k])), largest = k => R => Math.max(...R.map(r => Math.abs(r[k]))), one = k => R => R[0][k];
+const ratio = (a, b) => R => median(R.map(r => r[a]))/median(R.map(r => r[b])), below = k => R => 100*R.filter(r => Math.abs(r[k]) < 1).length/R.length;
+
+// Rules. exact: rounding only. max: must stay below. rough: the paper gives only the size.
+// stat: random rings; the difference must be smaller than three standard deviations of the two medians together. tol: relative standard deviation of the printed median (200 rings).
+const exact = tol => ({ type: "exact", tol }), stat = (tol = 0.1) => ({ type: "stat", tol }), max = lim => ({ type: "max", lim }), rough = f => ({ type: "rough", f });
+// [calculation, place in the paper, text, printed value, number, unit, how, rule]
+// The ids keep their meaning when rows are added (n74) or removed (n70, n71), because the reader's ticks are saved with them.
+const rowId = (all, i) => all[i][2].startsWith("Constant separation") ? "n74" : "n" + (1 + all.slice(0, i).filter(r => !r[2].startsWith("Constant separation")).length + (all[i][0] === "average" ? 2 : 0));
+const ROWS = [
+  ["ring", "Table I", "Ring circumference", "800 m", 800, "m", one("C"), exact(0.5)],
+  ["ring", "Table I", "Revolution time", "4.46 μs", 4.46, "μs", one("T"), exact(0.005)],
+  ["ring", "Table I", "Length of a deflector", "12.5 m", 12.5, "m", one("Lb"), exact(0.05)],
+  ["ring", "Table I", "Beam momentum", "0.7007 GeV/c", 0.7007, "GeV/c", one("pc"), exact(5e-5)],
+  ["ring", "Sec. I B", "Electric field of the deflectors", "4.4 MV/m", 4.4, "MV/m", one("E0"), exact(0.05)],
+  ["ring", "Table I", "Horizontal betatron tune", "2.75", 2.75, "", one("Qx"), exact(0.005)],
+  ["ring", "Table I", "Vertical betatron tune", "2.30", 2.3, "", one("Qy"), exact(0.005)],
+  ["ring", "Table I", "Largest horizontal beta function", "64 m", 64, "m", one("bx"), exact(0.5)],
+  ["ring", "Table I", "Largest vertical beta function", "76 m", 76, "m", one("by"), exact(0.5)],
+  ["ring", "Eq. (7)", "Distance between neighboring quadrupoles", "16.7 m", 16.7, "m", one("l"), exact(0.05)],
+  ["ring", "Eq. (7)", "Integrated focusing strength of a quadrupole", "0.036 /m", 0.036, "/m", one("K"), exact(5e-4)],
+  ["ring", "Below Eq. (7)", "In the horizontal plane, 2s becomes", "1.96 s", 1.96, "", one("two"), exact(0.005)],
+
+  ["benchmark", "Sec. II B", "Perfect ring without EDM: false EDM", "0", 0, "nrad/s", largest("zero"), max(1e-6)],
+  ["benchmark", "Sec. II B", "Genuine EDM of 10⁻²⁹ e·cm, CW beam", "0.990 nrad/s", 0.99, "nrad/s", one("edmCW"), exact(6e-4)],
+  ["benchmark", "Sec. II B", "The same for the CCW beam (opposite sign)", "−0.990 nrad/s", -0.99, "nrad/s", one("edmCCW"), exact(6e-4)],
+  ["benchmark", "Sec. I A", "Only horizontal misalignment: false EDM", "0", 0, "nrad/s", largest("onlyX"), max(0.01)],
+  ["benchmark", "Sec. I A", "Only vertical misalignment: false EDM", "0", 0, "nrad/s", largest("onlyY"), max(0.01)],
+  ["benchmark", "Sec. II B", "Power of the growth with the misalignment, 2.5 to 10 μm", "2 (quadratic)", 2, "", med("power"), exact(0.005)],
+  ["benchmark", "Sec. II B", "Change when the number of integration steps is doubled", "below 10⁻⁴ nrad/s", 0, "nrad/s", largest("step"), max(1e-4)],
+  ["benchmark", "Sec. IV B", "Common shift of all quadrupoles by 10 μm, after the correction", "practically no effect", 0, "nrad/s", largest("common"), max(0.01)],
+
+  ["misaligned", "Sec. I A, Table III", "False EDM of 10 μm rms misalignments", "60 nrad/s", 60, "nrad/s", med("D"), stat()],
+  ["misaligned", "Sec. I A", "Unfavorable cases (largest of all rings)", "a few hundred times the target", 300, "nrad/s", largest("D"), rough(2)],
+  ["misaligned", "Table III", "Whole misalignment: horizontal orbit", "54 μm", 54, "μm", med("wx"), stat(0.05)],
+  ["misaligned", "Table III", "Whole misalignment: vertical orbit", "58 μm", 58, "μm", med("wy"), stat(0.05)],
+  ["misaligned", "Table III", "Only symmetric part: horizontal orbit", "13 μm", 13, "μm", med("sx"), stat(0.05)],
+  ["misaligned", "Table III", "Only symmetric part: vertical orbit", "12 μm", 12, "μm", med("sy"), stat(0.05)],
+  ["misaligned", "Table III", "Only symmetric part: false EDM", "12 nrad/s", 12, "nrad/s", med("Ds"), stat()],
+  ["misaligned", "Table III", "Only antisymmetric part: horizontal orbit", "50 μm", 50, "μm", med("ax"), stat(0.05)],
+  ["misaligned", "Table III", "Only antisymmetric part: vertical orbit", "54 μm", 54, "μm", med("ay"), stat(0.05)],
+  ["misaligned", "Table III", "Only antisymmetric part: false EDM", "14 nrad/s", 14, "nrad/s", med("Da"), stat()],
+  ["misaligned", "Sec. III C", "After the correction with one beam", "48 nrad/s", 48, "nrad/s", med("one"), stat()],
+  ["misaligned", "Sec. IV B, Fig. 4", "After the correction with two beams (largest of all rings)", "0 (below 0.001)", 0, "nrad/s", largest("two"), max(0.001)],
+  ["misaligned", "Sec. IV B, VI", "Distance of the beams from the magnetic centers after the correction", "0.04 μm", 0.04, "μm", med("dist"), stat(0.05)],
+  ["misaligned", "Sec. IV B", "Genuine EDM added to a corrected ring", "unchanged (0.990)", 0.99, "nrad/s", med("edm"), exact(1e-3)],
+
+  ["correlated", "Sec. II A", "Difference of neighboring quadrupoles", "5 μm", 5, "μm", med("near"), stat(0.05)],
+  ["correlated", "Fig. 4", "False EDM of correlated misalignments", "32 nrad/s", 32, "nrad/s", med("D"), stat()],
+  ["correlated", "Sec. IV B", "Separation smaller than for independent misalignments by", "3.5 times", 3.5, "times", ratio("sepInd", "sep"), stat()],
+  ["correlated", "Fig. 4", "After the correction with one beam (it increases)", "110 nrad/s", 110, "nrad/s", med("one"), stat()],
+  ["correlated", "Fig. 4", "After the correction with two beams (largest of all rings)", "0 (below 0.001)", 0, "nrad/s", largest("two"), max(0.001)],
+
+  ["parts", "Sec. I D", "Antisymmetric over symmetric separation, horizontal", "five times", 5, "times", ratio("ax", "sx"), stat()],
+  ["parts", "Sec. I D", "Antisymmetric over symmetric separation, vertical", "seven times", 7, "times", ratio("ay", "sy"), stat()],
+  ["parts", "Sec. IV A", "Symmetric misalignment that separates the beams by 10 μm", "4 μm", 4, "μm", med("need"), stat(0.06)],
+  ["parts", "Sec. IV A", "False EDM of that misalignment", "4 nrad/s", 4, "nrad/s", med("D10"), stat(0.12)],
+  ["bend", "Fig. 3(d)", "Antisymmetric: true distance from the centers", "14 μm", 14, "μm", med("true_a"), stat(0.06)],
+  ["bend", "Fig. 3(d)", "Symmetric: true distance from the centers", "15 μm", 15, "μm", med("true_s"), stat(0.06)],
+  ["bend", "Fig. 3(d), Eq. (7)", "Error of Eq. (7), antisymmetric", "equally well (a few %)", 0, "%", med("err_a"), max(5)],
+  ["bend", "Fig. 3(d), Eq. (7)", "Error of Eq. (7), symmetric", "equally well (a few %)", 0, "%", med("err_s"), max(5)],
+  ["svd", "Sec. III A, Fig. 2", "Share of the symmetric component in the weaker half of the patterns", "mostly symmetric", 0.8, "", one("meanLow"), rough(1.25)],
+
+  ["correctors", "Sec. IV B", "With magnetic correctors in the deflectors: remaining false EDM", "20 nrad/s", 20, "nrad/s", med("mag"), stat()],
+  ["correctors", "Sec. IV B", "Separation that remains with them", "zero", 0, "μm", med("magSep"), max(0.5)],
+  ["correctors", "Sec. IV B", "Constant separation that remains with electrostatic correctors", "about 15 μm", 15, "μm", med("elSep"), stat(0.12)],
+  ["correctors", "Sec. IV B", "With electrostatic correctors: remaining false EDM", "1.1 nrad/s", 1.1, "nrad/s", med("el"), stat()],
+
+  ["deflectors", "Sec. IV C, Table IV", "Displacement of both beams by the deflector errors", "about 2 mm", 2, "mm", med("path0"), stat(0.05)],
+  ["deflectors", "Fig. 4", "False EDM with deflector errors, no correction", "64 000 nrad/s", 64000, "nrad/s", med("D"), stat()],
+  ["deflectors", "Fig. 4", "After the correction with one beam", "1.3 × 10⁶ nrad/s", 1.3e6, "nrad/s", med("one"), stat()],
+  ["deflectors", "Sec. III C", "One-beam correction increases the false EDM by a factor of", "20", 20, "times", ratio("one", "D"), stat()],
+  ["deflectors", "Fig. 4", "After the difference is corrected", "2.6 nrad/s", 2.6, "nrad/s", med("D1"), stat()],
+  ["deflectors", "Fig. 4", "After the difference and the sum are corrected", "0.3 nrad/s", 0.31, "nrad/s", med("D2"), stat()],
+  ["deflectors", "Sec. IV C", "Rings below the target after both corrections", "about 95%", 95, "%", below("D2"), stat(0.015)],
+  ["deflectors", "Sec. V", "The same in the average of the two polarities (largest)", "cancels", 0, "nrad/s", largest("pol"), max(0.01)],
+  ["deflectors", "Table IV", "Beam displacement, difference corrected", "2.6 mm", 2.6, "mm", med("path1"), stat(0.05)],
+  ["deflectors", "Table IV", "Beam displacement, difference and sum corrected", "0.07 mm", 0.07, "mm", med("path2"), stat(0.05)],
+  ["deflectors", "Table IV", "Field of the dipole coils, difference corrected", "0.56 mT", 0.56, "mT", med("wind1"), stat(0.05)],
+  ["deflectors", "Table IV", "Field of the dipole coils, difference and sum corrected", "0.015 mT", 0.015, "mT", med("wind2"), stat(0.05)],
+  ["deflectors", "Table IV", "False EDM in a run, difference corrected", "36 nrad/s", 36, "nrad/s", med("run1"), stat()],
+  ["deflectors", "Table IV", "False EDM in a run, difference and sum corrected", "4.2 nrad/s", 4.2, "nrad/s", med("run2"), stat()],
+  ["day", "Sec. V", "Average over one day of runs", "0.6 nrad/s rms", 0.6, "nrad/s", med("day"), stat(0.1)],
+
+  ["stray", "Sec. V", "1 nT in all directions: false EDM after both corrections, average of the polarities", "12 nrad/s", 12, "nrad/s", med("D2"), stat()],
+  ["stray", "Sec. V", "Decrease of the false EDM by the second correction", "a factor of 40", 40, "times", ratio("D1", "D2"), stat(0.12)],
+  ["stray", "Sec. V", "Shift of the magnetic centers that the method finds", "0.1 μm", 0.1, "μm", med("shift"), stat(0.05)],
+  ["average", "Sec. II A", "Average deflector roll: spin rotation of one beam", "within a fraction of a second", 45, "rad/s", med("rollS"), rough(1.1)],
+  ["average", "Sec. II A", "Average field error: relative change of the momentum", "only the beam energy", 5e-6, "", med("epsP"), rough(1.1)]
+].map(([exp, where, text, paper, value, unit, how, rule], i, all) => ({ id: rowId(all, i), exp, where, text, paper, value, unit, how, rule }));
+
+// value, 95% range (bootstrap over the rings) and verdict
+function evaluate(row, R) {
+  const value = row.how(R), out = { value, rings: R.length }, t = row.rule, v = row.value;
+  if (t.type === "exact") out.ok = Math.abs(value - v) <= t.tol;
+  else if (t.type === "max") out.ok = Math.abs(value) <= t.lim;
+  else if (t.type === "rough") out.ok = value > v/t.f && value < v*t.f;
+  else {
+    const rnd = makeRandom(77, R.length), n = R.length, b = []; const u = () => { const x = rnd(); return Math.floor(Math.abs(x)*1e6) % n; };
+    if (n < 8) { out.few = true; return out; }
+    for (let k = 0; k < 400; k++) b.push(row.how(Array.from({ length: n }, () => R[u()])));
+    b.sort((x, y) => x - y); out.lo = b[10]; out.hi = b[389];
+    // a percentage of n rings scatters like sqrt(p(1-p)/n), also when all n rings happen to pass
+    const own = row.unit === "%" ? Math.sqrt((100 - v)/v/n) : (out.hi - out.lo)/3.92/Math.abs(value); out.ok = Math.abs(Math.log(value/v)) <= 3*Math.hypot(own, t.tol);
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------- checks by hand: a formula from a textbook against the tracking
+const HBAR = 1.054571817e-34, QE = 1.602176634e-19;
+const zeros = p => new Array(2*p.nc).fill(0);
+const plain = (p, h = {}) => new Machine(geometry(p), h, 0, null);
+const HAND = [
+  { id: "h1", title: "Electric field that keeps the beam on the circle", formula: "E₀ = γβ² mc² / (eR)", unit: "MV/m",
+    text: "The electric force supplies the centripetal force. On the tracking side, the field is varied until the closed orbit at the magic momentum passes through the middle of the deflectors.",
+    hand: p => GAM0*BET0*BET0*MC2/p.R0/1e6, sim: p => { const x = e => { const H = makeRing({ ...geometry(p), eps: zeros(p).fill(e) }); return closedOrbit(H, 1, 0, newtonMatrix(H, 1)).q[0]; }, a = x(-1e-6), b = x(1e-6); return GAM0*BET0*BET0*MC2/p.R0/1e6*(1 - 1e-6*(a + b)/(b - a)); } },
+  { id: "h2", title: "Precession rate of a genuine EDM", formula: "f = (2d E₀/ħ) · 2πR/C,  d = η eħ/(4mc)", unit: "nrad/s",
+    text: "The spin turns about the electric field only inside the deflectors, which cover the fraction 2πR/C of the ring. With η = 1.88 × 10⁻¹⁵, d is 0.99 × 10⁻²⁹ e·cm.",
+    hand: p => { const E0 = GAM0*BET0*BET0*MC2/p.R0, d = ETA_EDM*QE*HBAR*C_LIGHT/(4*MC2*QE), part = 2*Math.PI*p.R0/circumference(makeRing(geometry(p))); return 2*d*E0/HBAR*part*1e9; }, sim: p => plain(p).measure([zeros(p), zeros(p)], 1, ETA_EDM).cw.f },
+  { id: "h3", title: "Vertical tune of the FODO ring", formula: "sin(μ/2) = ℓK/2,  Q = N μ/2π", unit: "", near: 0.02,
+    text: "Thin-lens formula for a cell with two quadrupoles at a distance ℓ. The deflectors do not focus vertically. The quadrupoles are 0.4 m long, so the formula is good to about 1%.",
+    hand: p => p.nc*2*Math.asin(spacing(p)*p.g*p.Lq/(U0*BMC)/2)/(2*Math.PI), sim: p => optics(makeRing(geometry(p)), 1).Q.y },
+  { id: "h4", title: "Closed orbit of one misaligned quadrupole", formula: "y = Kδ β/(2 tan πQ)", unit: "μm", near: 0.03,
+    text: "Quadrupole 0 is moved up by 10 μm. The kick is Kδ = gLδ/(Bρ), and the standard closed-orbit formula gives the vertical orbit at the same quadrupole. β and Q come from the tracking of a single particle.",
+    hand: p => { const o = optics(makeRing(geometry(p)), 1), k = o.type.findIndex(t => t === "QF"), b = o.beta.y[k + 2], K = p.g*p.Lq/(U0*BMC); return K*10*b/(2*Math.tan(Math.PI*o.Q.y)); }, sim: p => { const y = zeros(p); y[0] = 1e-5; return plain(p).measure([zeros(p), y]).y[1][1][0]*1e6; } },
+  { id: "h5", title: "Bend of the separation at a quadrupole, Eq. (7)", formula: "s(j−1) − 2s(j) + s(j+1) = 2ℓK d(j)", unit: "μm", near: 0.03,
+    text: "The same ring with only quadrupole 0 moved up by 10 μm. The left side is read from the three neighboring BPMs; the right side uses the distance of the beams from the magnetic center.",
+    hand: p => { const y = zeros(p); y[0] = 1e-5; const m = plain(p).measure([zeros(p), y]); return Math.abs(2*spacing(p)*p.g*p.Lq/(U0*BMC)*((m.y[1][1][0] + m.y[-1][1][0])/2 - 1e-5))*1e6; }, sim: p => { const y = zeros(p), n = 2*p.nc; y[0] = 1e-5; const m = plain(p).measure([zeros(p), y]), s = sub(m.y[1][1], m.y[-1][1]); return Math.abs(s[n - 1] - 2*s[0] + s[1])*1e6; } },
+  { id: "h6", title: "Separation where no quadrupole is misaligned", formula: "s(j−1) − 2s(j) + s(j+1) = 2ℓK · (path at j)", unit: "μm", near: 0.03,
+    text: "At quadrupole 10, which is not moved, the same relation must hold with the distance measured from its own center at zero.",
+    hand: p => { const y = zeros(p); y[0] = 1e-5; const m = plain(p).measure([zeros(p), y]); return Math.abs(2*spacing(p)*p.g*p.Lq/(U0*BMC)*(m.y[1][1][10] + m.y[-1][1][10])/2)*1e6; }, sim: p => { const y = zeros(p); y[0] = 1e-5; const m = plain(p).measure([zeros(p), y]), s = sub(m.y[1][1], m.y[-1][1]); return Math.abs(s[9] - 2*s[10] + s[11])*1e6; } },
+  { id: "h7", title: "Average roll of the deflectors", formula: "f = aγ φ · 2π/T", unit: "rad/s", near: 0.01,
+    text: "All deflectors are rolled by φ = 14 μrad. The vertical electric force is balanced by the magnetic field of the quadrupoles, and in this field the spin turns aγ times more than the momentum would.",
+    hand: p => A_P*GAM0*14e-6*2*Math.PI/(circumference(makeRing(geometry(p)))/BET0/C_LIGHT), sim: p => Math.abs(plain(p, { roll: zeros(p).fill(14e-6) }).measure([zeros(p), zeros(p)]).cw.f)*1e-9 },
+  { id: "h8", title: "Twice the misalignment", formula: "D ∝ σ²  →  D(20 μm)/D(10 μm) = 4", unit: "",
+    text: "The false EDM is the product of a horizontal and a vertical misalignment, so it grows quadratically.",
+    hand: () => 4, sim: p => { const { q, M } = drawRing({ ...p, gradErr: 0, quadRoll: 0, pattern: "independent", misalign: 10 }, 11); return M.D(q.map(d => d.map(x => 2*x)))/M.D(q); } },
+  { id: "h9", title: "Only one plane misaligned", formula: "D = 0", unit: "nrad/s", zero: 0.01,
+    text: "A geometric phase needs rotations about two different axes. With only horizontal misalignments of 10 μm rms there is no false EDM.",
+    hand: () => 0, sim: p => { const { q, M } = drawRing({ ...p, gradErr: 0, quadRoll: 0, pattern: "independent", misalign: 10 }, 11); return M.D([q[0], zeros(p)]); } },
+  { id: "h10", title: "Reversed quadrupole polarity", formula: "D(−g)/D(+g) = −1", unit: "",
+    text: "With reversed gradients the CW beam sees the ring of the CCW beam, so the false EDM changes its sign. A genuine EDM does not.",
+    hand: () => -1, sim: p => { const { q, M } = drawRing({ ...p, gradErr: 0, quadRoll: 0, pattern: "independent", misalign: 10 }, 11); return M.D(q, -1)/M.D(q); } },
+  { id: "h11", title: "Ground motion between neighboring quadrupoles", formula: "√(A T ℓ)", unit: "μm", near: 0.05,
+    text: "Sec. V: 0.4 μm in a run of about 1000 s. The tracking side is the rms difference of neighbors in 400 simulated runs without correction.",
+    hand: p => Math.sqrt(p.atl*1000*spacing(p)), sim: p => { const r = makeRandom(5, 5), n = 2*p.nc, a = []; for (let k = 0; k < 400; k++) { const w = demean(Array.from({ length: n }, () => r()*Math.sqrt(p.atl*1000*spacing(p)))); a.push(...w); } return rms(a); } },
+  { id: "h12", title: "Time to reach the BPM noise of 14 nm", formula: "t = (0.1 μm/√Hz ÷ 14 nm)²", unit: "s", handOnly: true,
+    text: "Sec. II A: one minute of averaging. Pure arithmetic; there is nothing to track.", hand: () => (100/14)**2 }
+];
+// Only the geometry of the ring is taken from the playground; all random errors are off.
+// Eq. (7) step by step, vertical plane, ideal deflectors: every quadrupole of one ring
+function bendTable(own, seed, pattern) {
+  const p = { ...DEFAULTS, ...geometry(own), pattern, gradErr: 0, quadRoll: 0, bpmNoise: 0 }, { q, M } = drawRing(p, seed), n = 2*p.nc, v = [new Array(n).fill(0), q[1]], m = M.measure(v), u = 1e6;
+  const cw = m.y[1][1].map(x => x*u), ccw = m.y[-1][1].map(x => x*u), s = sub(cw, ccw), k = 2*spacing(p)*p.g*p.Lq/(U0*BMC);
+  return cw.map((_, j) => { const before = s[(j + n - 1) % n], after = s[(j + 1) % n], bend = before - 2*s[j] + after, f = j % 2 ? k : -k; return { j, cw: cw[j], ccw: ccw[j], center: q[1][j]*u, before, s: s[j], after, bend, f, found: bend/f, true: (cw[j] + ccw[j])/2 - q[1][j]*u }; });   // vertical plane: the QF defocuses the CCW beam, K < 0
+}
+const handResult = (h, own) => { const p = { ...DEFAULTS, ...geometry(own) }, a = h.hand(p); if (h.handOnly) return { hand: a }; const b = h.sim(p), tol = h.near ?? 0.003; return { hand: a, sim: b, ok: h.zero ? Math.abs(b) < h.zero : Math.abs(b - a) <= tol*Math.abs(a) }; };
+
+if (typeof module !== "undefined") module.exports = { ROWS, evaluate, HAND, handResult, median };
+</script>
+<script id="src-bmad">
+// bmad.js: writes the ring of the playground as a Bmad lattice, so that it can be tracked with a code written by others.
+// The file is one turn of an open line that starts on our closed orbit, at our momentum, with the spin along the beam.
+// Bmad then shows whether (1) the orbit closes, (2) the spin stays in place horizontally, (3) the vertical spin gives the same f.
+"use strict";
+if (typeof module !== "undefined") Object.assign(globalThis, require("./engine.js"));
+function bmadLattice(M, v, dir, pol = 1, eta = 0) {
+  const H = M.ring(v, pol, eta), r = frozenSpin(H, dir, M.newton(pol, dir)), sy = dir > 0 ? -1 : 1, n = x => x.toPrecision(17);     // CW: the vertical axis of Bmad points down
+  const pc = MC2*U0, k1 = H.g*BMC*C_LIGHT/pc, E0 = pc*BET0/H.R0, o = [
+    `! ${dir > 0 ? "CW" : "CCW"} beam, one turn. Our code: f = ${r.f.toPrecision(10)} nrad/s`,
+    `! Run:  tao -noinit -noplot -nostartup -lat THIS_FILE -command "pipe ele:orbit 1@0>>end|model; quit"`,
+    `! f = ${sy < 0 ? "-" : ""}(second number of "spin") / t, in rad/s. The numerical noise of Bmad is about 80 nrad/s, so use rings with a much larger f.`,
+    "parameter[geometry]=open", "parameter[particle]=proton",
+    "! Bmad uses a proton mass that differs by 5e-8; the momentum and the electric field are scaled so that the beam stays magic.",
+    "p_magic = mass_of(proton)/sqrt(anomalous_moment_of(proton))", "beta_magic = p_magic/sqrt(p_magic^2 + mass_of(proton)^2)", `e_scale = p_magic*beta_magic/${n(pc*BET0)}`, "parameter[p0c] = p_magic", "beginning[beta_a]=30", "beginning[beta_b]=50",
+    "bmad_com[rel_tol_adaptive_tracking]=1e-13", "bmad_com[abs_tol_adaptive_tracking]=1e-16", "bmad_com[max_num_runge_kutta_step]=1000000", "bmad_com[rel_tol_tracking]=1e-13", "bmad_com[abs_tol_tracking]=1e-16",
+    "bmad_com[spin_tracking_on]=T", `bmad_com[electric_dipole_moment]=${eta}`, `D: drift, l=${H.Ld}`];
+  const start = { x: r.q[0], px: r.q[2]/U0, y: sy*r.q[1], py: sy*r.q[3]/U0, z: 0, pz: r.delta, spin_x: 0, spin_y: 0, spin_z: 1 };
+  for (const k in start) o.push(`particle_start[${k}]=${n(start[k])}`);
+  for (let i = 0; i < H.nq; i++) { const e = E0*(1 + H.eps[i]), a = sy*e*Math.sin(H.roll[i]);
+    o.push(`B${i}: sbend, l=${(2*Math.PI*H.R0/H.nq).toPrecision(15)}, g=${n(1/H.R0)}, dg=${n(-1/H.R0)}, b0_elec=e_scale*(${n(-e*Math.cos(H.roll[i]))}), a0_elec=e_scale*(${n(-a)}), a1_elec=e_scale*(${n(a/H.R0)}), r0_elec=1, exact_multipoles=vertically_pure, tracking_method=runge_kutta, spin_tracking_method=tracking, mat6_calc_method=tracking`); }
+  for (let i = 0; i < H.nq; i++) o.push(`Q${i}: quadrupole, l=${H.Lq}, k1=${n(sy*(i % 2 ? -1 : 1)*k1*(1 + H.dG[i]))}, x_offset=${n(H.dx[i])}, y_offset=${n(sy*H.dy[i])}, tilt=${n(sy*H.qr[i])}, tracking_method=runge_kutta, spin_tracking_method=tracking, mat6_calc_method=tracking`);
+  const el = []; for (let k = 0; k < H.nc; k++) el.push(`B${2*k}`, "D", `Q${2*k}`, "D", `B${2*k + 1}`, "D", `Q${2*k + 1}`, "D");
+  const N = el.length, line = el.map((_, m) => el[dir > 0 ? (1 + m) % N : (N - m) % N]), rows = []; for (let i = 0; i < N; i += 12) rows.push(line.slice(i, i + 12).join(","));
+  o.push("RING: line=(" + rows.join(",&\n  ") + ")", "use, RING"); return { text: o.join("\n") + "\n", f: r.f };
+}
+if (typeof module !== "undefined") module.exports = { bmadLattice };
+</script>
+<script>
+// ui.js: the page. Calculations run in web workers built from the scripts above.
+"use strict";
+{
+const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
+const sci = x => { const e = Math.floor(Math.log10(Math.abs(x))), m = (x/10**e).toFixed(1); return `${m} × 10${String(e).replace(/./g, c => "⁰¹²³⁴⁵⁶⁷⁸⁹"["0123456789".indexOf(c)] ?? "⁻")}`; };
+const small = x => Number.isFinite(x) && Math.abs(x) < 1e-3 ? "< 0.001" : fmt(x);
+const fmt = (x, d = 3) => { if (!Number.isFinite(x)) return "–"; const a = Math.abs(x); if (a === 0) return "0"; if (a < 1e-3 || a >= 1e6) return sci(x).replace("-", "−"); const s = a >= 1000 ? Math.round(+x.toPrecision(d)).toString().replace(/\B(?=(\d{3})+$)/g, " ") : String(+x.toPrecision(d)); return s.replace("-", "−"); };
+
+// ---------------------------------------------------------------- state
+const FIELDS = [
+  ["Quadrupoles", [["misalign", "Misalignment, each plane", "μm rms"], ["pattern", "Pattern of misalignment", null, [["independent", "independent"], ["correlated", "correlated (neighbors)"], ["symmetric", "only symmetric"], ["antisymmetric", "only antisymmetric"], ["manual", "typed in below"]]], ["manual", "", "text"], ["gradErr", "Gradient error", "% rms"], ["quadRoll", "Roll", "mrad rms"], ["g", "Gradient", "T/m"]]],
+  ["Deflectors", [["deflField", "Field error", "10⁻⁴ rms"], ["deflRoll", "Roll", "mrad rms"]]],
+  ["Beam-position monitors", [["bpmOffset", "Offset", "μm rms"], ["bpmNoise", "Reading noise, each beam", "nm rms"], ["beamDiff", "Reading difference of the beams", "nm rms"]]],
+  ["Stray field in the deflectors", [["Bx", "Radial", "nT rms"], ["By", "Vertical", "nT rms"], ["Bs", "Along the beam", "nT rms"]]],
+  ["Spin", [["edm", "Genuine EDM", "10⁻²⁹ e·cm"], ["polarity", "Quadrupole polarity", null, [["1", "+ (normal)"], ["-1", "− (reversed)"]]]]],
+  ["+Corrections and time", [["steps", "Steps of the difference", ""], ["rounds", "Rounds of the sum", ""], ["cut", "One beam: smallest singular value", "relative"], ["atl", "Ground motion A", "μm²/(s·m)"], ["runLength", "Length of a run", "s"], ["interval", "Correct every", "s"]]],
+  ["+Ring and integration", [["nc", "Cells", ""], ["R0", "Deflector radius", "m"], ["Lq", "Quadrupole length", "m"], ["Ld", "Drift length", "m"], ["stepsDefl", "Steps in a deflector", ""], ["stepsQuad", "Steps in a quadrupole", ""]]]
+];
+const PRESETS = [["Ideal deflectors", {}], ["All errors of Table II", { deflField: 1, deflRoll: 0.1 }], ["Correlated", { pattern: "correlated" }], ["Stray field 1 nT", { deflField: 1, deflRoll: 0.1, Bx: 1, By: 1, Bs: 1 }], ["Perfect ring", { misalign: 0, gradErr: 0, quadRoll: 0, bpmOffset: 0, bpmNoise: 0 }]];
+const OPTS = [["oneBeam", "One beam"], ["difference", "Difference"], ["sum", "Difference and sum"], ["otherPolarity", "Other polarity too"], ["run", "Random part in a run"], ["oscillation", "Real beam (slow)"]];
+const STAGE = { none: ["None", "var(--ink)"], oneBeam: ["One beam", "var(--one)"], difference: ["Difference", "var(--ccw)"], sum: ["Difference + sum", "var(--sum)"] };
+const SCAN = [["misalign", "Quadrupole misalignment (μm)", 1, 30], ["defl", "Deflector errors, field and roll (10⁻⁴)", 0.01, 3], ["gradErr", "Gradient error (%)", 0.1, 3], ["quadRoll", "Quadrupole roll (mrad)", 0.05, 2], ["bpmNoise", "BPM noise (nm)", 3, 1000], ["bpmOffset", "BPM offset (μm)", 1, 1000], ["beamDiff", "Reading difference of the beams (nm)", 1, 300], ["stray", "Stray field, all directions (nT)", 0.1, 10], ["g", "Quadrupole gradient (T/m)", 0.15, 0.3]];
+const KEY = "edm-ring-simulator-1";
+const S = { tab: "play", p: { ...DEFAULTS, deflField: 1, deflRoll: 0.1 }, o: { ...OPTIONS }, seed: 1, rings: 40, scan: { p: "defl", a: 0.01, b: 3, k: 6, n: 16, y: "D" }, bend: { pattern: "symmetric", seed: 1, j: 10 }, nseed: 1001, nscale: "1", res: {}, done: {}, notes: "", stage: null, plane: 1 };
+const merge = d => { if (d && typeof d === "object") for (const k in S) if (d[k] !== undefined && typeof d[k] === typeof S[k] || k === "stage" && d[k]) S[k] = S[k] && typeof S[k] === "object" ? { ...S[k], ...d[k] } : d[k]; };
+try { merge(JSON.parse(localStorage.getItem(KEY))); } catch {}
+let saveTimer = 0; const save = () => { clearTimeout(saveTimer); saveTimer = setTimeout(() => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} }, 200); };
+self.claude?.hot?.snapshot?.(() => S);
+
+// ---------------------------------------------------------------- workers
+const answer = d => { try { return { n: d.n, r: d.kind === "exp" ? EXPERIMENTS[d.id].run(d.p, d.seed) : d.kind === "hand" ? handResult(HAND.find(h => h.id === d.id), d.p) : playground(d.p, d.seed, d.o, d.detail) }; } catch (x) { return { n: d.n, error: String(x && x.message || x) }; } };
+const LOOP = `const answer = ${answer}; onmessage = e => postMessage(answer(e.data));`;
+const url = URL.createObjectURL(new Blob([["engine", "experiments", "numbers"].map(k => $("src-" + k).textContent).join("\n") + LOOP], { type: "text/javascript" }));
+const POOL = [], QUEUE = new Set(), size = Math.min(12, Math.max(1, (navigator.hardwareConcurrency || 4) - (navigator.hardwareConcurrency > 4 ? 1 : 0)));
+let count = 0; const waiting = new Map();
+// Where the browser refuses workers, the same calculations run in the page itself, one at a time.
+class InPage { postMessage(d) { setTimeout(() => this.onmessage({ data: answer(d) }), 0); } }
+let workersWork = true;
+function makeWorker(slot) {
+  let w; if (workersWork) try { w = new Worker(url); } catch { workersWork = false; } w ??= new InPage();
+  w.onmessage = e => { slot.busy = false; slot.job = null; const f = waiting.get(e.data.n); waiting.delete(e.data.n); f?.(e.data); pump(); };
+  w.onerror = () => { workersWork = false; slot.w = makeWorker(slot); if (slot.job) slot.w.postMessage(slot.job); }; return w;
+}
+function pump() {
+  for (const job of QUEUE) {
+    if (job.stopped || !job.tasks.length) { QUEUE.delete(job); continue; }
+    while (job.tasks.length) {
+      let w = POOL.find(x => !x.busy); if (!w) { if (POOL.length >= size) return; if (!workersWork && POOL.length) return; w = { busy: false }; w.w = makeWorker(w); POOL.push(w); }
+      const t = job.tasks.shift(), n = ++count; w.busy = true; waiting.set(n, d => job.take(t, d)); w.job = { n, ...t.msg }; w.w.postMessage(w.job);
+    }
+  }
+}
+// tasks: [{key, msg}]; each(task, result) after every task
+function run(tasks, each) {
+  let left = tasks.length, job; const promise = new Promise(ok => { job = { tasks: [...tasks], take(t, d) { if (!job.stopped) each?.(t, d.error ? null : d.r, d.error); if (--left === 0 || job.stopped) ok(!job.stopped); }, stop() { job.stopped = true; ok(false); } }; if (!left) ok(true); });
+  QUEUE.add(job); pump(); return { promise, stop: () => job.stop() };
+}
+const clone = o => JSON.parse(JSON.stringify(o)), secs = t => { const s = (performance.now() - t)/1000; return s < 90 ? `${s.toFixed(s < 10 ? 1 : 0)} s` : `${(s/60).toFixed(1)} min`; };
+
+// ---------------------------------------------------------------- parameters
+const inputOf = ([k, label, unit, choices]) => choices ? `<label class="f wide" for="p-${k}"><span>${label}</span><select id="p-${k}">${choices.map(([v, t]) => `<option value="${v}">${t}</option>`).join("")}</select></label>`
+  : unit === "text" ? `<div id="manualBox" hidden><label for="p-${k}" class="note">One line per quadrupole: number (0–47), horizontal and vertical shift in μm. Even numbers are QF, odd numbers QD.</label><textarea id="p-${k}" rows="4" placeholder="0 10 0&#10;13 0 10"></textarea></div>`
+  : `<label class="f" for="p-${k}"><span>${label}</span><input id="p-${k}" type="number" step="any" min="0"><span>${unit}</span></label>`;
+function drawParams() {
+  $("params").innerHTML = `<div class="presets">${PRESETS.map(([t], i) => `<button type="button" class="b small" data-preset="${i}">${t}</button>`).join("")}</div>` + FIELDS.map(([t, f]) => t[0] === "+" ? `<details><summary>${t.slice(1)}</summary>${f.map(inputOf).join("")}</details>` : `<h3>${t}</h3>${f.map(inputOf).join("")}`).join("");
+  fillParams();
+  $("params").addEventListener("input", e => { const k = e.target.id.slice(2), v = e.target.value; if (!(k in DEFAULTS)) return; if (k === "pattern" || k === "manual") S.p[k] = v; else { const x = Number(v); if (v === "" || !Number.isFinite(x)) return; S.p[k] = ["nc", "stepsDefl", "stepsQuad", "steps", "rounds"].includes(k) ? Math.max(1, Math.round(x)) : x; } $("manualBox").hidden = S.p.pattern !== "manual"; save(); });
+  $("params").addEventListener("click", e => { const i = e.target.dataset?.preset; if (i === undefined) return; S.p = { ...DEFAULTS, ...PRESETS[i][1] }; fillParams(); save(); runOne(); });
+}
+function fillParams() { for (const [, f] of FIELDS) for (const [k] of f) $("p-" + k).value = S.p[k]; $("manualBox").hidden = S.p.pattern !== "manual"; }
+
+// ---------------------------------------------------------------- charts
+const ticks = (a, b, n = 5) => { const raw = (b - a)/n, m = 10**Math.floor(Math.log10(raw)), st = [1, 2, 2.5, 5, 10].map(x => x*m).find(x => x >= raw), out = []; for (let t = Math.ceil(a/st)*st; t <= b + 1e-9*st; t += st) out.push(Math.abs(t) < 1e-9*st ? 0 : t); return out; };
+const line = (x, y, X, Y) => x.map((v, i) => `${i ? "L" : "M"}${X(v).toFixed(1)},${Y(y[i]).toFixed(1)}`).join("");
+function orbitChart(el, st, plane) {
+  const W = Math.max(300, el.clientWidth), H = 300, l = 56, b = 38, t = 12, r = 12, n = st.cw[plane].length, x = st.cw[plane].map((_, j) => j), all = [st.cw, st.ccw, st.centers].flatMap(a => a[plane]);
+  let hi = Math.max(...all.map(Math.abs))*1.08 || 1; const X = v => l + (W - l - r)*v/(n - 1), Y = v => t + (H - t - b)*(1 - (v + hi)/(2*hi)), u = hi > 2000 ? 1000 : 1;
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="Closed orbits of both beams and the magnetic centers at the 48 quadrupoles">${ticks(-hi/u, hi/u).map(v => `<line x1="${l}" x2="${W - r}" y1="${Y(v*u)}" y2="${Y(v*u)}" stroke="var(--line)"/><text x="${l - 8}" y="${Y(v*u) + 4}" text-anchor="end">${String(+v.toPrecision(3)).replace("-", "−")}</text>`).join("")}${ticks(0, n - 1, W < 500 ? 5 : 9).filter(Number.isInteger).map(v => `<text x="${X(v)}" y="${H - 18}" text-anchor="middle">${v}</text>`).join("")}<text x="${(l + W)/2}" y="${H - 2}" text-anchor="middle">quadrupole number</text><text transform="translate(13 ${(H - b)/2}) rotate(-90)" text-anchor="middle">${plane ? "vertical" : "horizontal"} position (${u > 1 ? "mm" : "μm"})</text>
+  ${st.centers[plane].map((v, j) => `<line x1="${X(j) - 4}" x2="${X(j) + 4}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--ink)" stroke-width="2.5"/>`).join("")}<path d="${line(x, st.cw[plane], X, Y)}" fill="none" stroke="var(--cw)" stroke-width="2"/><path d="${line(x, st.ccw[plane], X, Y)}" fill="none" stroke="var(--ccw)" stroke-width="2" ${rms(sub(st.cw[plane], st.ccw[plane])) < hi/60 ? 'stroke-dasharray="7 7"' : ""}/>
+  <line id="hair" y1="${t}" y2="${H - b}" stroke="var(--soft)" visibility="hidden"/><rect x="${l}" y="${t}" width="${W - l - r}" height="${H - t - b}" fill="transparent" id="hit"/></svg><p class="note" id="read" aria-live="off">&nbsp;</p>`;
+  const hair = el.querySelector("#hair"), read = el.querySelector("#read"), svg = el.querySelector("svg");
+  svg.onpointermove = e => { const j = Math.round((e.clientX - svg.getBoundingClientRect().left - l)/(W - l - r)*(n - 1)); if (j < 0 || j >= n) return; hair.setAttribute("x1", X(j)); hair.setAttribute("x2", X(j)); hair.setAttribute("visibility", "visible"); read.textContent = `${j % 2 ? "QD" : "QF"} ${j}: CW ${fmt(st.cw[plane][j], 4)} μm, CCW ${fmt(st.ccw[plane][j], 4)} μm, magnetic center ${fmt(st.centers[plane][j], 4)} μm`; };
+  svg.onpointerleave = () => { hair.setAttribute("visibility", "hidden"); read.innerHTML = "&nbsp;"; };
+}
+const FLOOR = 1e-4, clampLog = v => Math.log10(Math.max(Math.abs(v), FLOOR));
+function stripChart(el, sets) {                     // one dot per ring, logarithmic
+  const W = Math.max(300, el.clientWidth), rowH = 62, l = 8, r = 14, H = sets.length*rowH + 44, v = sets.flatMap(s => s.v.map(clampLog)), a = Math.floor(Math.min(...v, -1)), b = Math.ceil(Math.max(...v, 1)), X = q => l + (W - l - r)*(q - a)/(b - a), rnd = makeRandom(3);
+  const dec = []; for (let q = a; q <= b; q += Math.ceil((b - a)/(W < 500 ? 5 : 9))) dec.push(q);
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="False EDM of every ring after each correction">${dec.map(q => `<line x1="${X(q)}" x2="${X(q)}" y1="0" y2="${H - 40}" stroke="var(--line)"/><text x="${X(q)}" y="${H - 22}" text-anchor="middle">${q === -4 ? "≤ " : ""}${10**q < 1e-2 || q > 4 ? `10<tspan dy="-6" font-size="10">${String(q).replace("-", "−")}</tspan>` : 10**q}</text>`).join("")}<line x1="${X(0)}" x2="${X(0)}" y1="0" y2="${H - 40}" stroke="var(--no)" stroke-width="2"/><text x="${X(0) + 5}" y="11" style="fill:var(--no)">target</text><text x="${W/2}" y="${H - 3}" text-anchor="middle">size of the false EDM signal D (nrad/s)</text>
+  ${sets.map((s, i) => { const y = i*rowH + 42, m = median(s.v); return `<text class="t" x="${l}" y="${y - 16}" font-weight="500" paint-order="stroke" stroke="var(--bg)" stroke-width="4">${s.name}</text>` + s.v.map(q => `<circle cx="${X(clampLog(q)).toFixed(1)}" cy="${(y + 3 + Math.max(-9, Math.min(9, 4.5*rnd()))).toFixed(1)}" r="3.2" fill="${s.color}" fill-opacity=".5"><title>${fmt(q)} nrad/s</title></circle>`).join("") + `<line x1="${X(clampLog(m))}" x2="${X(clampLog(m))}" y1="${y - 11}" y2="${y + 17}" stroke="${s.color}" stroke-width="3.5"><title>median ${fmt(m)} nrad/s</title></line>`; }).join("")}</svg>`;
+}
+function scanChart(el, x, sets, label, what) {
+  const W = Math.max(300, el.clientWidth), H = 340, l = 64, b = 46, t = 12, r = 52, v = sets.flatMap(s => s.y.filter(Number.isFinite).map(clampLog)), a = Math.floor(Math.min(...v, 0)), c = Math.ceil(Math.max(...v, 1)), lx = x.map(Math.log10), X = q => l + (W - l - r)*(q - lx[0])/(lx.at(-1) - lx[0] || 1), Y = q => t + (H - t - b)*(c - q)/(c - a);
+  const dec = []; for (let q = a; q <= c; q += Math.ceil((c - a)/9)) dec.push(q);
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="Median false EDM against the scanned parameter">${dec.map(q => `<line x1="${l}" x2="${W - r}" y1="${Y(q)}" y2="${Y(q)}" stroke="var(--line)"/><text x="${l - 8}" y="${Y(q) + 4}" text-anchor="end">10<tspan dy="-6" font-size="10">${String(q).replace("-", "−")}</tspan></text>`).join("")}<line x1="${l}" x2="${W - r}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--no)" stroke-width="2"/><text x="${W - r + 6}" y="${Y(0) + 4}" style="fill:var(--no)">target</text>${x.map((q, i) => W > 560 || i % 2 === 0 || x.length < 6 ? `<text x="${X(lx[i])}" y="${H - 26}" text-anchor="middle">${+q.toPrecision(3)}</text>` : "").join("")}<text x="${(l + W)/2}" y="${H - 5}" text-anchor="middle">${label}</text><text transform="translate(13 ${(H - b)/2}) rotate(-90)" text-anchor="middle">median of ${what} (nrad/s)</text>
+  ${sets.map(s => { const k = x.map((_, i) => i).filter(i => Number.isFinite(s.y[i])); return `<path d="${line(k.map(i => lx[i]), k.map(i => clampLog(s.y[i])), X, Y)}" fill="none" stroke="${s.color}" stroke-width="2.5"/>` + k.map(i => `<circle cx="${X(lx[i])}" cy="${Y(clampLog(s.y[i]))}" r="4.5" fill="${s.color}" stroke="var(--bg)" stroke-width="2"><title>${s.name}, ${+x[i].toPrecision(3)}: ${fmt(s.y[i])} nrad/s</title></circle>`).join(""); }).join("")}</svg><div class="legend">${sets.map(s => `<span><i style="background:${s.color}"></i>${s.name}</span>`).join("")}</div>`;
+}
+
+// ---------------------------------------------------------------- one ring
+let ONE = null, oneRun = null;
+const stageName = id => `<span class="stage"><span class="dot" style="background:${STAGE[id][1]}"></span>${STAGE[id][0]}</span>`;
+async function runOne() {
+  oneRun?.stop(); const t = performance.now(), p = clone(S.p), seed = S.seed; $("msg1").textContent = "Tracking…";
+  const job = oneRun = run([{ msg: { kind: "play", p, seed, o: clone(S.o), detail: true } }], (_, r, err) => { if (r) { ONE = { ...r, p }; $("msg1").textContent = `Seed ${seed}, ${secs(t)}`; } else { ONE = null; $("msg1").textContent = "The calculation stopped: " + err; } }); if (await job.promise) drawOne();
+}
+function drawOne() {
+  const el = $("one"); if (!ONE) { el.innerHTML = ""; return; } const st = ONE.stages, bad = !Number.isFinite(st[0].D);
+  if (bad) { el.innerHTML = `<p class="warn">There is no stable orbit in this ring. Check the gradient, the number of cells and the size of the errors.</p>`; return; }
+  const cur = st.find(s => s.id === S.stage) ?? st.at(-1), ex = [["Dmean", "Average of both polarities"], ["run", "Random part in a run"], ["osc", "Added in a real beam"]].filter(([k]) => st.some(s => s[k] !== undefined));
+  el.innerHTML = `<div class="scroll" style="margin-top:12px"><table><thead><tr><th>Correction</th><th>D<br>(nrad/s)</th>${ex.map(([, n]) => `<th>${n}</th>`).join("")}<th>f<sub>CW</sub><br>(nrad/s)</th><th>f<sub>CCW</sub><br>(nrad/s)</th><th>Path of the beams (μm)</th><th>Sepa&shy;ration (μm)</th><th>To the centers (μm)</th><th>Field of the coils (mT)</th></tr></thead><tbody>${st.map(s => `<tr class="pick ${s === cur ? "on" : ""}" data-stage="${s.id}"><td>${stageName(s.id)}</td><td class="v">${small(s.D)}</td>${ex.map(([k]) => `<td>${s[k] === undefined ? "" : small(s[k])}</td>`).join("")}<td>${fmt(s.fCW, 4)}</td><td>${fmt(s.fCCW, 4)}</td><td>${fmt(s.path)}</td><td>${small(s.sep)}</td><td>${small(s.dist)}</td><td>${fmt(s.wind)}</td></tr>`).join("")}</tbody></table></div><p class="note">Path, separation and distance from the magnetic centers are rms values over the 48 quadrupoles. As in Fig. 4, the BPM noise is not included in D; it enters the random part of a run, together with the ground motion (Table IV).</p>
+  <div class="row" style="margin-top:12px"><label for="stage">Show the orbits: <select id="stage">${st.map(s => `<option value="${s.id}" ${s === cur ? "selected" : ""}>${STAGE[s.id][0]}</option>`).join("")}</select></label><label for="plane">Plane <select id="plane"><option value="0" ${S.plane ? "" : "selected"}>horizontal</option><option value="1" ${S.plane ? "selected" : ""}>vertical</option></select></label></div>
+  <div class="legend"><span><i style="background:var(--cw)"></i>CW beam</span><span><i style="background:var(--ccw)"></i>CCW beam</span><span><i style="background:var(--ink)"></i>magnetic centers of the quadrupoles</span></div><div id="orbit"></div>
+  <details><summary>Track this ring with Bmad, an independent code</summary><p class="note">The file contains the selected ring with all its errors, except stray fields. It starts one turn on the closed orbit found here. If the two codes agree, the orbit closes, the spin does not turn horizontally, and the vertical spin gives the same f. Bmad is free (conda package “bmad”); the command is in the file. Its numerical noise is about 80 nrad/s, so use a ring with a much larger f.</p><div class="row"><button class="b" type="button" data-bmad="1">Copy the CW file</button><button class="b" type="button" data-bmad="-1">Copy the CCW file</button><button class="b" type="button" data-save="1">Save the CW file</button><button class="b" type="button" data-save="-1">Save the CCW file</button><span class="note" id="msgB" role="status"></span></div></details>`;
+  $("stage").onchange = e => { S.stage = e.target.value; save(); drawOne(); }; $("plane").onchange = e => { S.plane = +e.target.value; save(); orbitChart($("orbit"), cur, S.plane); };
+  orbitChart($("orbit"), cur, S.plane);
+}
+const copy = async (text, msg) => { try { await navigator.clipboard.writeText(text); msg.textContent = "Copied."; } catch { const a = document.createElement("textarea"); a.value = text; document.body.append(a); a.select(); msg.textContent = document.execCommand("copy") ? "Copied." : "This browser does not allow copying."; a.remove(); } };
+const download = async (name, text, msg) => { let d = null; try { d = await self.claude?.use?.("downloads"); } catch {} try { if (d) await d.save({ filename: name, data: text }); else { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type: "text/plain" })); a.download = name; document.body.append(a); a.click(); a.remove(); } msg.textContent = `${name} saved.`; } catch { msg.textContent = "Saving is not possible here; use Copy."; } };
+$("one").addEventListener("click", e => {
+  const tr = e.target.closest("tr.pick"); if (tr) { S.stage = tr.dataset.stage; save(); drawOne(); return; }
+  const c = e.target.dataset?.bmad, d = e.target.dataset?.save; if (!c && !d) return; const cur = ONE.stages.find(s => s.id === S.stage) ?? ONE.stages.at(-1), dir = +(c || d), p = ONE.p, { M } = drawRing(p, ONE.seed);
+  if (cur.id === "sum") { const q = drawRing(p, ONE.seed).q; M.correctSum(q, deflSize(p), Math.max(p.bpmOffset, 1e-3)*1e-6, p.rounds); }
+  const { text } = bmadLattice(M, cur.centers.map(a => a.map(x => x*1e-6)), dir, p.polarity, p.edm*ETA_EDM); if (c) copy(text, $("msgB")); else download(`ring_seed${ONE.seed}_${cur.id}_${dir > 0 ? "cw" : "ccw"}.bmad.txt`, text, $("msgB"));
+});
+
+// ---------------------------------------------------------------- many rings, scan
+let MANY = null, SCANNED = null;
+function busy(run, stop, prog, on) { $(run).disabled = on; $(stop).hidden = !on; $(prog).hidden = !on; $(prog).value = 0; }
+const kinds = R => Object.keys(STAGE).filter(k => R[0]?.stages.some(s => s.id === k)), valuesOf = (R, id, key = "D") => R.map(r => r.stages.find(s => s.id === id)?.[key]).filter(Number.isFinite);
+async function runMany() {
+  const n = S.rings, p = clone(S.p), o = clone(S.o), t = performance.now(), R = []; busy("runN", "stopN", "progN", true); let done = 0, bad = 0;
+  const job = run(Array.from({ length: n }, (_, i) => ({ msg: { kind: "play", p, seed: S.seed + i, o } })), (_, r) => { if (r && Number.isFinite(r.stages[0].D)) R.push(r); else bad++; $("progN").value = ++done/n; $("msgN").textContent = `${done} of ${n}`; if (done === 4 || done % 20 === 0) { MANY = { R: [...R] }; drawMany(); } }); $("stopN").onclick = job.stop;
+  await job.promise; busy("runN", "stopN", "progN", false); $("msgN").textContent = `${R.length} rings, ${secs(t)}` + (bad ? `; ${bad} without a stable orbit` : ""); if (R.length) { MANY = { R }; drawMany(); }
+}
+function drawMany() {
+  if (!MANY?.R.length) return; const R = MANY.R, k = kinds(R), extra = [["Dmean", "average of both polarities"], ["run", "random part in a run"], ["osc", "added in a real beam"]];
+  const rows = k.flatMap(id => [[stageName(id), valuesOf(R, id)], ...extra.map(([q, n]) => [`<span style="padding-left:19px;color:var(--soft)">${n}</span>`, valuesOf(R, id, q)]).filter(r => r[1].length)]);
+  $("many").innerHTML = `<div id="strip" style="margin-top:14px"></div><div class="scroll"><table><thead><tr><th>False EDM (nrad/s)</th><th>Median</th><th>95% of the rings below</th><th>Largest</th><th>Below the target</th></tr></thead><tbody>${rows.map(([n, v]) => { const s = absSorted(v); return `<tr><td>${n}</td><td class="v">${small(median(v))}</td><td>${small(s[Math.min(s.length - 1, Math.floor(0.95*s.length))])}</td><td>${small(s.at(-1))}</td><td>${Math.round(100*s.filter(x => x < 1).length/s.length)}%</td></tr>`; }).join("")}</tbody></table></div><div class="row checks"><button class="b small" id="csv" type="button">Copy all rings as CSV</button><span class="note" id="msgC" role="status"></span></div>`;
+  stripChart($("strip"), k.map(id => ({ name: STAGE[id][0], color: STAGE[id][1], v: valuesOf(R, id) })));
+  $("csv").onclick = () => { const cols = ["D", "Dother", "Dmean", "run", "osc", "fCW", "fCCW", "path", "sep", "dist", "wind"]; copy(["seed,correction," + cols.join(",")].concat(R.slice().sort((a, b) => a.seed - b.seed).flatMap(r => r.stages.map(s => [r.seed, s.id, ...cols.map(c => s[c] ?? "")].join(",")))).join("\n"), $("msgC")); };
+}
+async function runScan() {
+  const { p: key, a, b, k, n } = S.scan; if (!(a > 0 && b > a)) { $("msgS").textContent = "Both ends must be above zero, the second one larger."; return; }
+  const x = Array.from({ length: k }, (_, i) => a*(b/a)**(i/(k - 1))), t = performance.now(), y = S.scan.y, o = { ...S.o, otherPolarity: false, run: y === "run", oscillation: false }, got = x.map(() => []); busy("runS", "stopS", "progS", true); let done = 0;
+  const set = v => key === "defl" ? { deflField: v, deflRoll: v/10 } : key === "stray" ? { Bx: v, By: v, Bs: v } : { [key]: v }, base = clone(S.p);
+  const show = () => { const first = got.find(g => g.length); if (!first) return; SCANNED = { x, label: SCAN.find(s => s[0] === key)[1], what: y === "run" ? "random part in a run" : "|D|", sets: kinds(first).filter(id => valuesOf(first, id, y).length).map(id => ({ name: STAGE[id][0], color: STAGE[id][1], y: got.map(g => g.length ? median(valuesOf(g, id, y)) : NaN) })) }; drawScan(); };
+  const job = run(x.flatMap((v, i) => Array.from({ length: n }, (_, j) => ({ i, msg: { kind: "play", p: { ...base, ...set(v) }, seed: S.seed + j, o } }))), (task, r) => { if (r && Number.isFinite(r.stages[0].D)) got[task.i].push(r); $("progS").value = ++done/(k*n); if (done % n === 0) show(); }); $("stopS").onclick = job.stop;
+  await job.promise; busy("runS", "stopS", "progS", false); show(); $("msgS").textContent = secs(t);
+}
+function drawScan() { if (!SCANNED) return; const { x, sets, label, what } = SCANNED; $("scan").innerHTML = `<div id="scanC" style="margin-top:14px"></div><div class="scroll"><table><thead><tr><th>${label}</th>${sets.map(s => `<th>${s.name}</th>`).join("")}</tr></thead><tbody>${x.map((v, i) => `<tr><td>${+v.toPrecision(3)}</td>${sets.map(s => `<td>${small(s.y[i])}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`; scanChart($("scanC"), x, sets, label, what); }
+
+// ---------------------------------------------------------------- numbers of the paper
+const ringsFor = id => { const e = EXPERIMENTS[id]; return e.rings === 1 ? 1 : Math.max(e.rings <= 4 ? 2 : 8, Math.round(e.rings*S.nscale)); };
+const shown = (r, v) => (Math.abs(v.value) < 1e-6 && r.rule.type === "max" ? "0" : fmt(v.value, r.rule.type === "exact" ? 4 : 3)) + (r.unit ? " " + r.unit : "");
+const verdict = r => !r ? "" : r.few ? "too few rings" : r.ok ? `<span class="ok">agrees</span>` : `<span class="no">differs</span>`;
+const LISTED = Object.keys(EXPERIMENTS).filter(id => ROWS.some(r => r.exp === id));
+function drawNumbers() {
+  $("ntable").innerHTML = LISTED.map(id => { const e = EXPERIMENTS[id], rows = ROWS.filter(r => r.exp === id), n = ringsFor(id); return `<div class="group"><div class="gh"><h3>${e.title}</h3><span class="row"><span class="note" id="g-${id}">${n > 1 ? n + " rings" : ""}</span><button type="button" class="b small" data-exp="${id}">Run</button>${n > 1 ? `<button type="button" class="b small" data-open="${id}">Open in the playground</button>` : ""}</span></div><table><colgroup><col style="width:14%"><col><col style="width:15%"><col style="width:13%"><col style="width:15%"><col style="width:8%"><col style="width:7%"></colgroup><thead><tr><th>In the paper</th><th class="l">Quantity</th><th>Printed</th><th>Calculated here</th><th>95% range</th><th></th><th>Checked</th></tr></thead><tbody>${rows.map(r => { const v = S.res[r.id]; return `<tr><td>${r.where}</td><td class="l">${r.text}</td><td data-l="Printed:">${r.paper}</td><td class="v" data-l="Here:">${v ? shown(r, v) : ""}</td><td data-l="${v?.lo !== undefined ? "Range:" : ""}">${v?.lo !== undefined ? `${fmt(v.lo)} to ${fmt(v.hi)}` : ""}</td><td>${verdict(v)}</td><td><input type="checkbox" id="c-${r.id}" aria-label="Checked: ${esc(r.text)}" ${S.done[r.id] ? "checked" : ""}></td></tr>`; }).join("")}</tbody></table></div>`; }).join(""); score();
+}
+function score() { const v = ROWS.map(r => S.res[r.id]).filter(Boolean), c = ROWS.filter(r => S.done[r.id]).length, no = v.filter(r => !r.ok && !r.few).length; $("score").textContent = `${ROWS.length} numbers: ${v.length} calculated, ${v.filter(r => r.ok).length} agree${no ? `, ${no} differ` : ""}; ${c} checked by you.`; }
+let numberJobs = [];
+async function runExperiments(ids) {
+  numberJobs.forEach(j => j.stop()); const t = performance.now(), got = Object.fromEntries(ids.map(id => [id, []])), tasks = ids.flatMap(id => Array.from({ length: ringsFor(id) }, (_, i) => ({ id, msg: { kind: "exp", id, seed: S.nseed + i, p: { ...DEFAULTS, ...EXPERIMENTS[id].set } } })));
+  busy("runAll", "stopAll", "progA", true); document.querySelectorAll("[data-exp]").forEach(b => b.disabled = true); let done = 0;
+  const job = run(tasks, (task, r) => { if (r) got[task.id].push(r); $("progA").value = ++done/tasks.length; $("msgA").textContent = `${EXPERIMENTS[task.id].title}: ${got[task.id].length}`; if (got[task.id].length === ringsFor(task.id)) { for (const row of ROWS) if (row.exp === task.id) S.res[row.id] = { ...evaluate(row, got[task.id]), seed: S.nseed, when: new Date().toLocaleString("en-GB") }; save(); const y = scrollY; drawNumbers(); document.querySelectorAll("[data-exp]").forEach(b => b.disabled = true); scrollTo(0, y); } });
+  numberJobs = [job]; $("stopAll").onclick = job.stop; const ok = await job.promise; busy("runAll", "stopAll", "progA", false); document.querySelectorAll("[data-exp]").forEach(b => b.disabled = false); $("msgA").textContent = ok ? `Finished in ${secs(t)}.` : "Stopped.";
+}
+$("ntable").addEventListener("click", e => { const a = e.target.dataset?.exp, b = e.target.dataset?.open; if (a) runExperiments([a]); if (b) { S.p = { ...DEFAULTS, ...EXPERIMENTS[b].set }; if (b === "oscillation") S.o.oscillation = true; if (b === "deflectors" || b === "day") S.o.run = true; fillParams(); drawOpts(); tab("play"); runOne(); } });
+$("ntable").addEventListener("change", e => { if (e.target.id.startsWith("c-")) { S.done[e.target.id.slice(2)] = e.target.checked; save(); score(); } });
+function reportText() {
+  return [`EDM ring simulator, report of ${new Date().toLocaleString("en-GB")}`, $("score").textContent, "", "checked | place | quantity | printed | calculated | 95% range | verdict | rings | first seed | date"].concat(ROWS.map(r => { const v = S.res[r.id]; return [S.done[r.id] ? "yes" : "no", r.where, r.text, r.paper, v ? shown(r, v) : "", v?.lo !== undefined ? `${fmt(v.lo)} to ${fmt(v.hi)}` : "", !v ? "" : v.few ? "too few rings" : v.ok ? "agrees" : "differs", v?.rings ?? "", v?.seed ?? "", v?.when ?? ""].join(" | "); }), "", "Notes:", S.notes || "(none)").join("\n");
+}
+
+// ---------------------------------------------------------------- checks by hand
+let HANDED = {};
+function drawHand() { $("cards").innerHTML = HAND.map(h => { const r = HANDED[h.id]; return `<article class="card"><h3>${h.title}</h3><div class="formula">${h.formula}</div><p>${h.text}</p><div class="pair"><div><span>By hand</span><b>${r ? fmt(r.hand, 4) : "…"} ${r ? `<span>${h.unit}</span>` : ""}</b></div><div>${h.handOnly ? "" : `<span>Tracking ${r ? r.ok ? '<span class="ok">agrees</span>' : '<span class="no">differs</span>' : ""}</span><b>${r ? fmt(Math.abs(r.sim) < 1e-9 ? 0 : r.sim, 4) : "…"} ${r ? `<span>${h.unit}</span>` : ""}</b>`}</div></div></article>`; }).join(""); }
+async function runHand() { HANDED = {}; drawHand(); const t = performance.now(), p = clone(S.p); await run(HAND.map(h => ({ id: h.id, msg: { kind: "hand", id: h.id, p } })), (k, r) => { if (r) { HANDED[k.id] = r; drawHand(); } }).promise; const own = ["nc", "R0", "Lq", "Ld", "g"].some(k => p[k] !== DEFAULTS[k]); $("msgH").textContent = `${secs(t)}. ${own ? "Ring geometry from the playground." : "Ring of the paper."}`; }
+
+function drawBend() {
+  const T = bendTable(S.p, S.bend.seed, S.bend.pattern), x = (v, d = 2) => v.toFixed(d).replace("-", "−"), r = T[Math.min(S.bend.j, T.length - 1)], par = v => v < 0 ? `(${x(v)})` : x(v), name = j => (j % 2 ? "QD " : "QF ") + j;
+  $("bend").innerHTML = `<div class="formula" style="margin-top:14px">${name(r.j)}: ${x(r.before)} − 2 · ${par(r.s)} + ${par(r.after)} = ${x(r.bend)} μm</div><p class="note">Divided by 2ℓK = ${x(r.f, 3)}, this gives d = <b>${x(r.found)} μm</b>. Directly from the tracking: the beams are at ${x(r.cw)} and ${x(r.ccw)} μm, their middle at ${x((r.cw + r.ccw)/2)} μm, and the magnetic center at ${x(r.center)} μm, so the true distance is <b>${x(r.true)} μm</b>.</p><p class="note">Over the whole ring: separation ${x(rms(T.map(t => t.s)), 1)} μm rms, true distance ${x(rms(T.map(t => t.true)), 1)} μm rms, error of Eq. (7) ${x(rms(T.map(t => t.found - t.true)))} μm rms.</p>
+  <div class="scroll" style="max-height:420px;overflow-y:auto"><table><thead><tr><th>Quadrupole</th><th>s(j−1)</th><th>s(j)</th><th>s(j+1)</th><th>Bend</th><th>2ℓK</th><th>d from Eq. (7)</th><th>True d</th></tr></thead><tbody>${T.map(t => `<tr class="pick ${t === r ? "on" : ""}" data-j="${t.j}"><td>${name(t.j)}</td><td>${x(t.before)}</td><td>${x(t.s)}</td><td>${x(t.after)}</td><td>${x(t.bend)}</td><td>${x(t.f, 3)}</td><td class="v">${x(t.found)}</td><td class="v">${x(t.true)}</td></tr>`).join("")}</tbody></table></div>`;
+}
+$("bend").addEventListener("click", e => { const t = e.target.closest("tr.pick"); if (t) { S.bend.j = +t.dataset.j; save(); const b = $("bend").querySelector(".scroll"), y = b.scrollTop; drawBend(); $("bend").querySelector(".scroll").scrollTop = y; } });
+
+// ---------------------------------------------------------------- page
+function drawOpts() { $("opts").innerHTML = OPTS.map(([k, n]) => `<label for="o-${k}"><input type="checkbox" id="o-${k}" ${S.o[k] ? "checked" : ""}>${n}</label>`).join(""); }
+function tab(name) { S.tab = name; for (const b of document.querySelectorAll("nav button")) b.setAttribute("aria-selected", b.dataset.tab === name); for (const s of document.querySelectorAll("main > section")) s.hidden = s.id !== name; save(); if (name === "hand") { drawBend(); if (!Object.keys(HANDED).length) runHand(); } if (name === "play") { drawOne(); drawMany(); drawScan(); } }
+document.querySelector("nav").addEventListener("click", e => { if (e.target.dataset?.tab) { tab(e.target.dataset.tab); history.replaceState?.(null, "", "#" + S.tab); } });
+const num = (id, get, set, min = 0) => { $(id).value = get(); $(id).addEventListener("input", e => { const x = Number(e.target.value); if (e.target.value !== "" && Number.isFinite(x) && x >= min) { set(x); save(); } }); };
+function start(d) {
+  merge(d); if (["play", "numbers", "hand", "about"].includes(location.hash.slice(1))) S.tab = location.hash.slice(1);
+  drawParams(); drawOpts(); $("opts").addEventListener("change", e => { S.o[e.target.id.slice(2)] = e.target.checked; save(); runOne(); });
+  num("seed", () => S.seed, x => S.seed = Math.round(x)); num("rings", () => S.rings, x => S.rings = Math.min(2000, Math.round(x)), 2); num("nseed", () => S.nseed, x => S.nseed = Math.round(x)); num("bendS", () => S.bend.seed, x => { S.bend.seed = Math.round(x); drawBend(); });
+  $("scanP").innerHTML = SCAN.map(([k, n]) => `<option value="${k}">${n}</option>`).join(""); $("scanP").value = S.scan.p; $("scanP").onchange = e => { const s = SCAN.find(x => x[0] === e.target.value); Object.assign(S.scan, { p: s[0], a: s[2], b: s[3] }); $("scanA").value = s[2]; $("scanB").value = s[3]; save(); };
+  num("scanA", () => S.scan.a, x => S.scan.a = x); num("scanB", () => S.scan.b, x => S.scan.b = x); num("scanK", () => S.scan.k, x => S.scan.k = Math.min(20, Math.round(x)), 2); num("scanN", () => S.scan.n, x => S.scan.n = Math.min(500, Math.round(x)), 2);
+  $("scanY").value = S.scan.y; $("scanY").onchange = e => { S.scan.y = e.target.value; save(); };
+  $("nscale").value = S.nscale; $("nscale").onchange = e => { S.nscale = e.target.value; save(); drawNumbers(); }; $("notes").value = S.notes; $("notes").oninput = e => { S.notes = e.target.value; save(); };
+  $("run1").onclick = runOne; $("next1").onclick = () => { S.seed++; $("seed").value = S.seed; save(); runOne(); }; $("runN").onclick = runMany; $("runS").onclick = runScan; $("runH").onclick = () => { runHand(); drawBend(); }; $("bendP").value = S.bend.pattern; $("bendP").onchange = e => { S.bend.pattern = e.target.value; save(); drawBend(); }; $("runAll").onclick = () => runExperiments(LISTED); $("report").onclick = () => copy(reportText(), $("msgR"));
+  let sure = 0; $("clear").onclick = () => { if (Date.now() - sure > 4000) { sure = Date.now(); $("msgR").textContent = "Press again to clear all results and ticks."; return; } S.res = {}; S.done = {}; sure = 0; save(); drawNumbers(); $("msgR").textContent = "Cleared."; };
+  $("code").innerHTML = [["engine", "Ring, tracking, closed orbit and corrections"], ["experiments", "Random errors and the calculation behind each number"], ["numbers", "List of the numbers, and the checks by hand"], ["bmad", "Export to Bmad"]].map(([k, n]) => `<details><summary>${n}</summary><button class="b small" type="button" data-code="${k}">Copy</button> <span class="note" id="m-${k}" role="status"></span><pre>${esc($("src-" + k).textContent.trim())}</pre></details>`).join("");
+  $("code").onclick = e => { const k = e.target.dataset?.code; if (k) copy($("src-" + k).textContent.trim(), $("m-" + k)); };
+  drawNumbers(); drawHand(); tab(S.tab); runOne(); requestAnimationFrame(() => scrollTo(0, 0));
+  let w = innerWidth; const ro = new ResizeObserver(() => { if (innerWidth !== w) { w = innerWidth; if (S.tab === "play") { drawOne(); drawMany(); drawScan(); } } }); ro.observe(document.body);
+}
+if (self.claude?.hot?.ready) self.claude.hot.ready(start); else start(self.claude?.hot?.data ?? {});
+}
+</script>
+</body></html>

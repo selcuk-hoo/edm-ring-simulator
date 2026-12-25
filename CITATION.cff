@@ -1,0 +1,12 @@
+cff-version: 1.2.0
+message: "If you use this code or data, please cite the paper and this repository."
+title: "EDM ring simulator: code and data for the correction of quadrupole misalignment with counter-rotating beams"
+type: software
+authors:
+  - family-names: Abedrabbo
+    given-names: I.
+    affiliation: "Istinye University, Istanbul"
+  - family-names: Hacıömeroğlu
+    given-names: S.
+    affiliation: "Istinye University, Istanbul"
+    orcid: "https://orcid.org/0000-0002-8207-4219"
