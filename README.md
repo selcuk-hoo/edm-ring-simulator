@@ -44,11 +44,18 @@ python3 simulator/tests/reference.py && node simulator/tests/compare.js
 `paper_code/bmad_check.py` tracks the same rings with [Bmad](https://www.classe.cornell.edu/bmad/), a code written by others. On Linux and macOS, Bmad can be installed from conda-forge (`bmad`).
 
 ```
-python bmad_check.py --seeds 0 1 2                                # quadrupole misalignments of 10 µm rms
-python bmad_check.py --seeds 0 1 2 --deflectors 1e-4 --corrected  # all errors, after both corrections
+python bmad_check.py --seeds 0 1 2                                           # quadrupole misalignments of 10 µm rms, not corrected
+python bmad_check.py --seeds 0 1 2 --deflectors 1e-4 --corrected sum         # all errors, difference and sum corrected
+python bmad_check.py --seeds 0 1 2 --deflectors 1e-4 --corrected difference  # all errors, only the difference corrected
 ```
 
-The two codes agree within about 5 nrad/s rms for the first case, and about 2 nrad/s rms for the second (6 seeds each). The accuracy is limited by a numerical offset of Bmad, which the script explains and largely removes.
+| Rings (6 seeds) | Difference between the two codes in D, rms |
+|---|---|
+| 10 µm, not corrected | 3.9 nrad/s |
+| all errors, difference and sum corrected | 1.9 nrad/s |
+| all errors, only the difference corrected | about 30-50 nrad/s |
+
+The first two are limited by rounding in Bmad. The third has a known reason: Bmad rotates the spin at the edges of the deflectors with the energy after the edge, and our code with the energy in the middle of the edge. When the edge is divided into thin slices, both approach our value. This matters only while the beams are displaced by millimeters. With the one-sided energy, our code reproduces the values of Bmad (last column of the output).
 
 ## Conventions
 

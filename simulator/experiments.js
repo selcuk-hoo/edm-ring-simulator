@@ -149,7 +149,7 @@ function correctorMatrix(p, kind, names) {            // separation caused by a 
   const nq = 2*p.nc, h = 1e-8, P = names.map((name, i) => {
     const A = Array.from({ length: nq }, () => new Float64Array(nq));
     for (const j of [0, 1]) { const e = new Array(nq).fill(0); e[j] = h; const M = new Machine(geometry(p), { [name]: e }, 0, null), z = new Array(nq).fill(0), { y } = M.measure([z, z]), s = sub(y[1][i], y[-1][i]); for (let q = 0; q < nq; q++) for (let k = 0; k < p.nc; k++) A[(q + 2*k) % nq][j + 2*k] = s[q]/h; }
-    return pseudoInverse(A, 1e-3);
+    return pseudoInverse(A, 1e-6);   // only the pattern that causes no separation is left out
   }); _corr.set(key, P); return P;
 }
 

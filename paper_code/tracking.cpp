@@ -3,7 +3,7 @@
 // Units: u = p/(mc), tau = ct [m], e = qE/(mc^2) and b = qB/(mc) [1/m]. Local axes (r, s, z): r outward, z up.
 // Deflector: cylindrical capacitor, integrated over the angle. Straight elements: integrated over the length. Fourth-order Runge-Kutta.
 // Inside a deflector the energy follows from W = gamma + phi(x,z) = const. dir = +1 (CW) and -1 (CCW) run through the same ring.
-// edges = 1: the kinetic energy changes at the edges, and the fringe field turns the spin (used in the paper). 0: no edges.
+// edges = 1: the kinetic energy changes at the edges, and the fringe field turns the spin (used in the paper; energy in the middle of the edge). 2: the same with the energy after the edge, as in Bmad. 0: no edges.
 #include <cmath>
 #include <cstring>
 typedef double D;
@@ -50,8 +50,8 @@ static void to(const St&a,D*y){y[0]=a.x;y[1]=a.z;y[2]=a.ur;y[3]=a.uz;y[4]=a.S[0]
 static void fr(St&a,const D*y){a.x=y[0];a.z=y[1];a.ur=y[2];a.uz=y[3];a.S[0]=y[4];a.S[1]=y[5];a.S[2]=y[6];a.tau=y[7];}
 // edge of a deflector: the potential changes by dphi (+phi at the entrance, -phi at the exit)
 static void edge(const Par&P,St&a,D dphi,int dir){
-  D g1=a.gam-dphi, gm=a.gam-0.5*dphi; D us=dir*std::sqrt(gm*gm-1-a.ur*a.ur-a.uz*a.uz);
-  if(P.edges==1){ D I=-dphi/us;   // integral of the longitudinal fringe field, which also turns the spin
+  D g1=a.gam-dphi, gm=P.edges==2 ? g1 : a.gam-0.5*dphi; D us=dir*std::sqrt(gm*gm-1-a.ur*a.ur-a.uz*a.uz);
+  if(P.edges){ D I=-dphi/us;   // integral of the longitudinal fringe field, which also turns the spin
     D k=(G+1/(gm+1)); D r[3]={-k*a.uz*I,0,k*a.ur*I}; D*S=a.S;
     D d0=r[1]*S[2]-r[2]*S[1],d1=r[2]*S[0]-r[0]*S[2],d2=r[0]*S[1]-r[1]*S[0]; S[0]+=d0;S[1]+=d1;S[2]+=d2; }
   a.gam=g1; }

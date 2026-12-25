@@ -232,7 +232,7 @@ function responses(geo) {
     const v = new Float64Array(nq); v[j] = h; const H = makeRing({ ...geo, [i ? "dy" : "dx"]: v });
     for (const b of [1, -1]) { const y = frozenSpin(H, b, T[b]).orbit; for (let q = 0; q < nq; q++) for (let k = 0; k < nq/2; k++) R[i][b][(q + 2*k) % nq][j + 2*k] = (y[2*q + i] - empty[b][2*q + i])/h; }
   }
-  const o = { R, oneBeam: {}, diff: [0, 1].map(i => pseudoInverse(R[i][1].map((r, q) => r.map((v, j) => v - R[i][-1][q][j])), 1e-3, true)) };
+  const o = { R, oneBeam: {}, diff: [0, 1].map(i => pseudoInverse(R[i][1].map((r, q) => r.map((v, j) => v - R[i][-1][q][j])), 1e-6, true)) };   // 1e-6: only the common shift of all quadrupoles is left out, for any gradient
   _cache.set(key, o); return o;
 }
 

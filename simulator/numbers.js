@@ -68,8 +68,8 @@ const ROWS = [
   ["bend", "Fig. 3(d), Eq. (7)", "Error of Eq. (7), symmetric", "equally well (a few %)", 0, "%", med("err_s"), max(5)],
   ["svd", "Sec. III A, Fig. 2", "Share of the symmetric component in the weaker half of the patterns", "mostly symmetric", 0.8, "", one("meanLow"), rough(1.25)],
 
-  ["correctors", "Sec. IV B", "With magnetic correctors in the deflectors: remaining false EDM", "20 nrad/s", 20, "nrad/s", med("mag"), stat()],
-  ["correctors", "Sec. IV B", "Separation that remains with them", "zero", 0, "μm", med("magSep"), max(0.5)],
+  ["correctors", "Sec. IV B", "With magnetic correctors in the deflectors: remaining false EDM", "5 nrad/s", 5, "nrad/s", med("mag"), stat(0.14)],
+  ["correctors", "Sec. IV B", "Separation that remains with them", "zero", 0, "μm", med("magSep"), max(0.05)],
   ["correctors", "Sec. IV B", "Constant separation that remains with electrostatic correctors", "about 17 μm", 17, "μm", med("elSep"), stat(0.12)],
   ["correctors", "Sec. IV B", "With electrostatic correctors: remaining false EDM", "1.1 nrad/s", 1.1, "nrad/s", med("el"), stat()],
 

@@ -74,8 +74,8 @@ def response():
         _c["R"] = R
     return _c["R"]
 def solve_difference(i, s):
-    """the 48 center shifts that explain the separation s in plane i, Eq. (8), by least squares"""
-    if ("diff", i) not in _c: A = response()[i, 1] - response()[i, -1]; n = np.linalg.norm(A, axis=0); _c["diff", i] = np.linalg.pinv(A/n, rcond=1e-3)/n[:, None]
+    """the 48 center shifts that explain the separation s in plane i, Eq. (8), by least squares. Only the common shift of all quadrupoles, which causes no separation, is left out."""
+    if ("diff", i) not in _c: A = response()[i, 1] - response()[i, -1]; n = np.linalg.norm(A, axis=0); _c["diff", i] = np.linalg.pinv(A/n, rcond=1e-6)/n[:, None]
     return _c["diff", i] @ s
 
 
