@@ -19,7 +19,7 @@ Download [`edm-ring-simulator.html`](edm-ring-simulator.html) and open it in a b
 | `edm-ring-simulator.html` | the simulator, one file |
 | `simulator/` | its source (JavaScript, no libraries) and tests |
 | `paper_code/` | the simulation code of the paper (C++ and Python), and its comparison with Bmad |
-| `results/` | the results of the paper, one row for every seed (ring), and the data of Figs. 3(d) and 5 |
+| `results/` | the results of the paper, one row for every seed (200 rings; 100 for the average over one day), and the data of Figs. 3(d) and 5 |
 
 ## Reproduce the numbers of the paper
 
@@ -56,6 +56,10 @@ python bmad_check.py --seeds 0 1 2 --deflectors 1e-4 --corrected difference  # a
 | all errors, only the difference corrected | about 30-50 nrad/s |
 
 The first two are limited by rounding in Bmad. The third has a known reason: Bmad rotates the spin at the edges of the deflectors with the energy after the edge, and our code with the energy in the middle of the edge. When the edge is divided into thin slices, both approach our value. This matters only while the beams are displaced by millimeters. With the one-sided energy, our code reproduces the values of Bmad (last column of the output).
+
+`paper_code/bmad_more.py` repeats the other comparisons of the paper: the tunes (they agree to 10⁻⁶), the spin precession of each beam (within 0.1%), and the correction with orbits that come from Bmad only.
+
+The paper quotes 80 nrad/s for the numerical noise of Bmad. This was found for single beams in an earlier comparison, in which Bmad also searched for the momentum of frozen spin. The numbers above are more accurate, because the mirror image removes most of the rounding error.
 
 ## Conventions
 

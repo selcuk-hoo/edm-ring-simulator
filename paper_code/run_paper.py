@@ -65,6 +65,10 @@ def stray(s, B=1e-9):
     """Sec. V: random stray field of 1 nT rms in every deflector, in all three directions; average of the two polarities"""
     br, bz = np.random.default_rng([92, s]).normal(0, B, (2, NQ)); bs = demean(np.random.default_rng([93, s]).normal(0, B, NQ)); M = Machine(SD, s, noise=0.0, br=br, bz=bz, bs=bs); both = lambda: sum(M.D(M.correct_difference(M.q, p, 5), p) for p in (1, -1))/2
     o = dict(D_difference=both()); M.correct_sum(SD); o |= dict(D_sum=both()); a, b = Machine(0.0, s, noise=0.0), Machine(0.0, s, noise=0.0, br=br, bz=bz); d = b.correct_difference(b.q, 1, 5) - a.correct_difference(a.q, 1, 5); return o | dict(center_shift_um=rms(d - d.mean(0))*1e6)
+def polarity(s):
+    """Sec. V: difference and sum corrected; average of the two polarities when the magnetic centers differ by 10 um rms between them, found again or not"""
+    M = Machine(SD, s, noise=0.0); M.correct_sum(SD); move = np.random.default_rng([55, s]).normal(0, 1e-5, (NQ, 2)); v = M.correct_difference(M.q, 1, 5); D = M.D(v); same = M.correct_difference(M.q, -1, 5)
+    return dict(D_one_polarity=D, average_same_centers=(D + M.D(same, -1))/2, average_centers_differ=(D + M.D(M.correct_difference(M.q + move, -1, 5), -1))/2, average_not_found_again=(D + M.D(same + move, -1))/2)
 def one_day(s, days=4, T=1020, dt=10, interval=60):
     """Sec. V: false EDM of consecutive runs (difference corrected every minute, sum corrected before), and its average over one day (85 runs)"""
     M = Machine(SD, s, noise=0.0, br=np.zeros(NQ), bz=np.zeros(NQ)); M.correct_sum(SD); v = M.correct_difference(M.q, 1, 5); D0 = M.D(v); h = 1e-7; w = np.zeros((NQ, 2))
@@ -91,6 +95,7 @@ PAPER = {                                                                       
     "deflectors": (deflectors, 200, [("false EDM", "64000", med("D")), ("path [mm]", "2", med("path_mm")), ("one beam corrected", "1.3e6", med("D_one_beam")), ("difference corrected", "2.6", med("D_difference")), ("difference and sum corrected", "0.3", med("D_sum")), ("below the target [%]", "95", lambda R: 100*np.mean(np.abs(R["D_sum"]) < 1)),
         ("both polarities, largest", "cancels", lambda R: np.max(np.abs(R["D_sum"] + R["D_sum_reversed_polarity"]))/2), ("path, difference [mm]", "2.6", med("path_difference_mm")), ("path, sum", "0.07", med("path_sum_mm")), ("coils, difference [mT]", "0.56", med("coils_difference_mT")), ("coils, sum", "0.015", med("coils_sum_mT")), ("in a run, difference", "36", med("D_difference_run")), ("in a run, sum", "4.2", med("D_sum_run"))]),
     "stray": (stray, 200, [("difference and sum corrected", "12", med("D_sum")), ("decrease by the sum", "40", ratio("D_difference", "D_sum")), ("shift of the centers [um]", "0.1", med("center_shift_um"))]),
+    "polarity": (polarity, 200, [("average, centers differ by 10 um, largest", "cancels", top("average_centers_differ")), ("the same without finding them again", "-", med("average_not_found_again"))]),
     "one_day": (one_day, 100, [("average over one day, rms", "0.6", med("day_rms"))])}
 
 if __name__ == "__main__":

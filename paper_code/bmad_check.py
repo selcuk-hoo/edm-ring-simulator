@@ -58,7 +58,7 @@ def track_closed(M, text, beam, mirror=1, steps=2):
     """the same, on the closed orbit that Bmad finds itself: Newton steps with the turn matrix of our code"""
     s = (-1 if beam > 0 else 1)*mirror; U = np.diag([1, s, 1/u0, s/u0]); A = np.linalg.inv(np.eye(4) - U @ M.J[1, beam] @ np.linalg.inv(U)); names = ("x", "y", "px", "py")
     for n in range(steps + 1):
-        r = track(text, beam, mirror); q = np.array([float(re.search(rf"particle_start\[{k}\]=(.*)", text)[1]) for k in names]); r["miss"] = np.abs(r["end"] - q).max()
+        r = track(text, beam, mirror); q = np.array([float(re.search(rf"particle_start\[{k}\]=(.*)", text)[1]) for k in names]); r["miss"] = np.abs(r["end"] - q).max(); r["text"] = text
         if n < steps:
             for k, x in zip(names, q + A @ (r["end"] - q)): text = re.sub(rf"particle_start\[{k}\]=.*", f"particle_start[{k}]={x:.17g}", text)
     return r
