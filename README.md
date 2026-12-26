@@ -46,7 +46,7 @@ python3 run_paper.py                    # everything, about 20 minutes on 4 core
 python3 run_paper.py misaligned --n 20  # one calculation, 20 seeds, without writing files
 ```
 
-Each calculation prints its results next to the numbers in the paper. With the same seeds, the results are the same as in the paper.
+Each calculation prints its results next to the numbers in the paper. With all 200 seeds, the results are the same as in the paper. With only a few seeds, the medians can differ from it by tens of percent.
 
 The simulator is a second, separately written code (JavaScript) with the same random numbers. For each of the 200 rings, 25 values are compared, among them all values of Fig. 4. They agree to 0.01 nrad/s, or to 7 digits if they are very large. With Node.js:
 
