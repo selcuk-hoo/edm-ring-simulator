@@ -1,6 +1,6 @@
 // tracking.cpp: beam and spin tracking of one proton in the ring. This is the simulation code of the paper.
 // Written with the help of the AI tool Claude (Anthropic).
-// Units: u = p/(mc), tau = ct [m], e = qE/(mc^2) and b = qB/(mc) [1/m]. Local axes (r, s, z): r outward, z up.
+// Units: u = p/(mc), tau = ct [m], e = qE/(mc^2) and b = qB/(mc) [1/m]. Local axes (r, s, z): r outward, s along the motion of the beam dir = +1, right-handed in this order.
 // Deflector: cylindrical capacitor, integrated over the angle. Straight elements: integrated over the length. Fourth-order Runge-Kutta.
 // Inside a deflector the energy follows from W = gamma + phi(x,z) = const. dir = +1 (CW) and -1 (CCW) run through the same ring.
 // edges = 1: the kinetic energy changes at the edges, and the fringe field turns the spin (used in the paper; energy in the middle of the edge). 2: the same with the energy after the edge, as in Bmad. 0: no edges.

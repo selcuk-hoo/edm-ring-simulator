@@ -2,7 +2,8 @@
 // Written with the help of the AI tool Claude (Anthropic), 2026-12-25. No libraries.
 //
 // Units: length m, angle rad. u = p/(mc). e = qE/(mc²) and b = qB/(mc) [1/m]. Time as ct [m].
-// Local axes: x outward, y up, s along the ring (in the CW direction). dir = +1 CW, -1 CCW.
+// Local axes: x outward, s along the motion of the beam dir = +1, y = x × s (right-handed in this order). dir = +1 is called CW, dir = -1 CCW;
+// the names depend on whether the ring is seen from above or from below, and have no influence on the size of any result.
 // Order: cell k = deflector 2k, drift, QF 2k, drift, deflector 2k+1, drift, QD 2k+1, drift.
 "use strict";
 
