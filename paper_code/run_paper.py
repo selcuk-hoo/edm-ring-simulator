@@ -47,7 +47,8 @@ def correctors(s):
     return o
 _P = {}
 def ground_motion(s, T=1020, dt=5, interval=60, noise=14e-9):
-    """misalignment averaged over a run: random walk of the ground (ATL, A = 1e-5 um^2/s/m), corrected every minute with the noisy separation of the last minute"""
+    """misalignment averaged over a run: random walk of the ground (ATL, A = 1e-5 um^2/s/m), corrected every minute with the noisy separation of the last minute.
+    D is evaluated with this average. The part of D that is quadratic in the shifts within a run is left out; tracking every 10 s changes the result by at most 0.01 nrad/s."""
     r = np.random.default_rng([81, s]); w = r.normal(0, 1, (T//dt, NQ, 2))*np.sqrt(1e-5*dt*799.66/48)*1e-6; z = np.cumsum(np.cumsum(w - w.mean(1, keepdims=True), 1), 0); z -= z.mean(1, keepdims=True)
     A = [response()[i, 1] - response()[i, -1] for i in (0, 1)]; m = interval//dt; c, mean = np.zeros((NQ, 2)), np.zeros((NQ, 2))
     for q in range(0, T//dt, m): e = z[q:q+m] - c; mean += e.sum(0); a = e.mean(0); c = c + np.column_stack([solve_difference(i, A[i] @ a[:, i] + r.normal(0, noise*np.sqrt(2), NQ)) for i in (0, 1)])

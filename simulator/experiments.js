@@ -48,6 +48,7 @@ const windings = (M, v, q, g) => rms2(...[0, 1].map(i => sub(v[i], q[i])))*g*1e3
 function groundStep(p, dt, rnd) { const a = Math.sqrt(p.atl*dt*spacing(p))*1e-6, w = demean(Array.from({ length: 2*p.nc }, () => a*rnd())); let t = 0; return demean(w.map(x => t += x)); }
 // Ground motion during a run, corrected every 'interval' with the average reading of the previous interval.
 // Returns the remaining misalignment averaged over the run; D is then evaluated with it.
+// This leaves out the variation of D within the run that is quadratic in these small shifts: 0.01 nrad/s, against several nrad/s for the linear part.
 function groundMotion(p, K, rnd, runs = 1) {
   const nq = 2*p.nc, dt = p.interval/12, n = Math.max(1, Math.round(p.runLength/p.interval)), out = [];
   const A = [0, 1].map(i => K.R[i][1].map((r, q) => r.map((v, j) => v - K.R[i][-1][q][j]))), z = [0, 1].map(() => new Array(nq).fill(0)), c = [0, 1].map(() => new Array(nq).fill(0));
@@ -113,8 +114,9 @@ const EXPERIMENTS = {
     return o;
   } },
   deflectors: { title: "Deflector errors added", rings: 100, set: PAPER, run(p, seed) {
-    const { q, M } = drawRing(p, seed), m0 = M.measure(q), D0 = m0.D, y0 = m0.y, noise = M.sn; M.sn = 0;
-    const v1 = M.correctOneBeam(q, p.cut), y1 = M.measure(v1), a = M.correctDifference(q, 1, p.steps), move = groundMotion(p, M.K, makeRandom(seed, 3))[0];
+    const { q, M } = drawRing(p, seed), m0 = M.measure(q), D0 = m0.D, y0 = m0.y, noise = M.sn;
+    M.correctDifference(q); const v1 = M.correctOneBeam(q, p.cut); M.sn = 0;              // the one-beam correction includes the BPM noise, drawn in the same order as in run_paper.py
+    const y1 = M.measure(v1), a = M.correctDifference(q, 1, p.steps), move = groundMotion(p, M.K, makeRandom(seed, 3))[0];
     const o = { D: D0, S: m0.cw.f, path0: rms2(...M.commonPath(q))*1e3, one: y1.D, other: rms2(...y1.y[1])/rms2(...y0[1]) };
     const state = (key, v) => { const D = M.D(v); o["D" + key] = D; o["path" + key] = rms2(...M.commonPath(v))*1e3; o["wind" + key] = windings(M, v, q, p.g); o["run" + key] = M.D(shifted(v, move)) - D; };
     state("1", a); M.correctSum(q, deflSize(p), 1e-4, p.rounds); const b = M.correctDifference(q, 1, p.steps); state("2", b);
