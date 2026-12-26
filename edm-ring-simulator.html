@@ -1119,7 +1119,7 @@ const TARGET = 1, SAME = 1e-3, SAME_CORRECTED = 1e-2, BMAD_NOISE = 80, BMAD_SHAR
 // Bmad against our code: [before the corrections, after them]. Before: "ok" below 1% or below the noise; "warn" when the false EDM of this ring is small, so that a difference below 1% of the median (64 000 nrad/s) is more than 1% of it.
 const againstBmad = (our, bmad) => { const d = our.map((x, k) => Math.abs(x - bmad[k])); return [d[0] < Math.max(BMAD_NOISE, BMAD_SHARE*Math.abs(our[0])) ? "ok" : d[0] < BMAD_SHARE*64000 ? "warn" : "no", d[1] < BMAD_NOISE ? "ok" : "no"]; };
 const worst = a => a.includes("no") ? "no" : a.includes("warn") ? "warn" : "ok";
-const G = { step: 0, ring: FIG5, kind: 0, turns: TURNS, first: 5000, row: 2, mark: [], one: null, all: null, fresh: [], cases: null, casesAll: null, bmad: null, live: null, quad: "", up: 20, bug: 0, found: null, job: null, text: "", log: [] };
+const G = { step: 0, ring: FIG5, kind: 0, turns: TURNS, first: 5000, row: 2, mark: [], one: null, all: null, fresh: [], cases: null, casesAll: null, bmad: null, lost: 0, live: null, quad: "", up: 20, bug: 0, found: null, job: null, text: "", log: [] };
 const f3 = (x, d = 3) => !Number.isFinite(x) ? "none" : (Math.abs(x) >= 1e4 ? Math.round(x).toString() : x.toFixed(d)).replace(/\B(?=(\d{3})+(?!\d)(?=\.|$))/g, " ").replace(/^-(?=[0 .]*$)/, "").replace("-", "−");
 const same = (a, b) => Math.abs(a - b) < SAME + 1e-8*Math.abs(b), sameCorr = (a, b) => Math.abs(a - b) < SAME_CORRECTED + 1e-7*Math.abs(b), size1 = x => { const a = Math.abs(x); return !Number.isFinite(a) ? "beam lost" : a >= 1e6 ? sci(a) : a >= 1000 ? fmt(a, 2) : a < 0.001 ? "< 0.001" : fmt(a, 2); };
 const task = (id, p) => ({ key: p.ring, msg: { kind: "guide", id, p } }), note = t => { G.log.push(`${new Date().toLocaleString("en-GB")}  ${t}`); };
@@ -1200,7 +1200,7 @@ const STEPS = [
         picture: el => stripChart(el, [{ name: "200 rings of the paper", v: w, color: "var(--ccw)" }, ...(n ? [{ name: `${n} new rings`, v: G.fresh.map(x => x.D), color: "var(--cw)" }] : [])]),
         under: `${KINDS[G.kind][0].toUpperCase()}${KINDS[G.kind].slice(1)}, no correction.`,
         tiles: tile("Median of the paper’s rings", size1(median(w)), "nrad/s") + tile(`Median of your ${n || 20} rings`, n ? size1(m) : "–", "nrad/s", n && !G.job ? ok ? "ok" : "warnc" : "") + tile(`Expected for ${n || 20} rings`, r ? r.map(x => size1(x)).join(" to ") : "–", "nrad/s"),
-        v: !n || G.job ? ["", "Type a seed and calculate."] : ok ? ["ok", "The new rings look like the rings of the paper.", "Their median lies in the expected range."] : ["warn", "Outside the expected range.", "This happens by chance in 1 of 100 tries. Calculate 20 more rings."] };
+        v: !n || G.job ? ["", "Type a seed and calculate."] : G.lost ? ["no", `${G.lost} of the new rings could not be calculated.`, "They are not included in the median."] : ok ? ["ok", "The new rings look like the rings of the paper.", "Their median lies in the expected range."] : ["warn", "Outside the expected range.", "This happens by chance in 1 of 100 tries. Calculate 20 more rings."] };
     },
     how: `<p>The new rings have the same kinds of errors as in step 1. The median of a few rings is not exactly the median of 200 rings. The expected range contains the median in 99 of 100 tries. It is found by drawing groups of rings from the paper’s results many times. More rings give a narrower range.</p>` },
   { name: "Remove the false EDM", title: "What does each correction do, and for which errors?",
@@ -1257,9 +1257,9 @@ const ACT = {
     if (a.bad) G.mark[0] = "no"; note(`Step 1, ${a.n} rings of the paper, ${KINDS[kind]}: ${a.bad} do not agree, largest difference ${a.worst.toExponential(1)} nrad/s${ok ? "" : " (stopped)"}`); drawCheck();
   },
   async fresh(more) {
-    if (!more) { G.first = Math.max(200, G.first); G.fresh = []; } const from = G.first + G.fresh.length, add = []; await job("fresh", Array.from({ length: 20 }, (_, i) => task("uncorrected", { ring: from + i, kind: G.kind })), (ring, r) => { if (r) add.push({ ring, D: r.D }); });
-    G.fresh.push(...add.sort((x, y) => x.ring - y.ring)); if (!G.fresh.length) return drawCheck(); G.range = medianRange(before(G.kind), G.fresh.length); const m = median(G.fresh.map(x => x.D)), ok = m >= G.range[0] && m <= G.range[1]; G.mark[1] = ok ? "ok" : "warn";
-    note(`Step 2, seeds ${G.first} to ${G.first + G.fresh.length - 1}, ${KINDS[G.kind]}: median ${m.toFixed(2)} nrad/s, expected ${G.range.map(x => x.toFixed(1)).join(" to ")}, ${ok ? "inside" : "outside"}`); drawCheck();
+    if (!more) { G.first = Math.max(200, G.first); G.fresh = []; G.lost = 0; } const tried = G.fresh.length + G.lost; const from = G.first + tried, add = []; await job("fresh", Array.from({ length: 20 }, (_, i) => task("uncorrected", { ring: from + i, kind: G.kind })), (ring, r) => { if (r && Number.isFinite(r.D)) add.push({ ring, D: r.D }); else if (G.job) G.lost++; });
+    if (G.lost) G.text = ""; G.fresh.push(...add.sort((x, y) => x.ring - y.ring)); if (!G.fresh.length) { if (G.lost) G.text = `None of the ${G.lost} rings could be calculated.`; return drawCheck(); } G.range = medianRange(before(G.kind), G.fresh.length); const m = median(G.fresh.map(x => x.D)), ok = m >= G.range[0] && m <= G.range[1]; G.mark[1] = G.lost ? "no" : ok ? "ok" : "warn";
+    note(`Step 2, seeds ${G.first} to ${G.first + G.fresh.length + G.lost - 1}, ${KINDS[G.kind]}${G.lost ? `, ${G.lost} rings could not be calculated and are not in the median` : ""}: median ${m.toFixed(2)} nrad/s, expected ${G.range.map(x => x.toFixed(1)).join(" to ")}, ${ok ? "inside" : "outside"}`); drawCheck();
   },
   more() { return ACT.fresh(true); },
   async cases() {
