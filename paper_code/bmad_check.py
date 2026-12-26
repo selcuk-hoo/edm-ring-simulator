@@ -1,17 +1,18 @@
 """bmad_check.py: the same rings tracked with Bmad (Cornell), a code written by others.
 
 Use (inside the conda environment that contains bmad):
-    python bmad_check.py [--seeds 0 1 2] [--size 10] [--deflectors 1e-4] [--corrected difference|sum]
+    python bmad_check.py [--seeds 0 1 2] [--size 10] [--deflectors 1e-4] [--corrected difference|sum] [--mirror]
 --size: rms misalignment [um]; --deflectors: rms relative field error and roll [rad]; --corrected: after correcting the difference, or the difference and the sum.
+Bmad is not changed, and by default its results are not corrected. --mirror: removes most of its rounding error, see 1 below.
 
 Bmad's own equations of motion, edges and misalignments are used. Bmad starts on our closed orbit and at our momentum, with the spin along the
 beam; then its own closed orbit is found from its own tracking (two Newton steps), because in a ring with deflector errors a mismatch of 1e-13 rad
 already changes D by tens of nrad/s.
 
 Two properties of Bmad (version 20261217) have to be known at this level of accuracy:
-1. Rounding in the multiplication of the spin rotations adds a fixed offset of some 30 nrad/s, with opposite signs for the two beams. The false EDM
-   changes its sign when the ring is mirrored vertically, but this offset does not. Half the difference between the ring and its mirror image is
-   therefore accurate to about 1-3 nrad/s. A genuine EDM does not change its sign either and cancels in this half difference, so it has to be tested
+1. Rounding in the multiplication of the spin rotations adds a fixed offset of some 20-30 nrad/s, with opposite signs for the two beams. The false EDM
+   changes its sign when the ring is mirrored vertically, but this offset does not. With --mirror, half the difference between the ring and its mirror
+   image is used, which is accurate to about 1-3 nrad/s. A genuine EDM does not change its sign either and cancels in this half difference, so it has to be tested
    with a single ring, with and without the EDM.
 2. The rotation of the spin at the edges of the deflectors is calculated with the energy after the edge (apply_element_edge_kick.f90). We use the
    energy in the middle of the edge; when the edge is divided into thin slices, the one-sided value converges to it. This matters only if the beams
@@ -64,19 +65,20 @@ def track_closed(M, text, beam, mirror=1, steps=2):
     return r
 
 
-def compare(M, v):
-    """D of our code, of Bmad (half the difference between the ring and its mirror image), and of our code with the one-sided energy at the edges [nrad/s]"""
-    jobs = [(b, m) for m in (1, -1) for b in (1, -1)]; L_ = [lattice(M, v, b, m) for b, m in jobs]
+def compare(M, v, mirror=False):
+    """D [nrad/s] of our code, of Bmad (with mirror: half the difference between the ring and its mirror image), and of our code with the one-sided energy at the edges"""
+    jobs = [(b, m) for m in ((1, -1) if mirror else (1,)) for b in (1, -1)]; L_ = [lattice(M, v, b, m) for b, m in jobs]
     with ThreadPoolExecutor(4) as p: f = [r["f"] for r in p.map(lambda a: track_closed(M, a[0][0], *a[1]), zip(L_, jobs))]
-    H = M.ring(v); H.ip[1] = 2; g = [H.frozen(b, M.J[1, b])[0] for b in (1, -1)]; return (L_[0][1] - L_[1][1])/2, (f[0] - f[1] + f[2] - f[3])/4, (g[0] - g[1])/2
+    D = [(f[i] - f[i+1])/2 for i in range(0, len(f), 2)]; H = M.ring(v); H.ip[1] = 2; g = [H.frozen(b, M.J[1, b])[0] for b in (1, -1)]
+    return (L_[0][1] - L_[1][1])/2, sum(D)/len(D), (g[0] - g[1])/2
 
 
 if __name__ == "__main__":
-    a = argparse.ArgumentParser(); a.add_argument("--seeds", type=int, nargs="+", default=[0, 1, 2]); a.add_argument("--size", type=float, default=10); a.add_argument("--deflectors", type=float, default=0.0); a.add_argument("--corrected", choices=("difference", "sum")); a = a.parse_args()
+    a = argparse.ArgumentParser(); a.add_argument("--seeds", type=int, nargs="+", default=[0, 1, 2]); a.add_argument("--size", type=float, default=10); a.add_argument("--deflectors", type=float, default=0.0); a.add_argument("--corrected", choices=("difference", "sum")); a.add_argument("--mirror", action="store_true"); a = a.parse_args()
     print(f"misalignment {a.size:g} um, deflector errors {a.deflectors:g}, corrected: {a.corrected or 'nothing'}\n seed |   D, our code |       D, Bmad | difference | our code, one-sided energy at the edges  [nrad/s]"); d = []
     for s in a.seeds:
         M = Machine(a.deflectors, s, size=a.size*1e-6, noise=0.0); v = M.q
         if a.corrected == "sum": M.correct_sum(max(a.deflectors, 1e-7))
         if a.corrected: v = M.correct_difference(M.q, 1, 5)
-        o, b, e = compare(M, v); d.append(b - o); print(f"{s:5d} | {o:13.3f} | {b:13.3f} | {b - o:10.3f} | {e:13.3f}", flush=True)
+        o, b, e = compare(M, v, a.mirror); d.append(b - o); print(f"{s:5d} | {o:13.3f} | {b:13.3f} | {b - o:10.3f} | {e:13.3f}", flush=True)
     print(f"difference: mean {np.mean(d):.2f}, rms {rms(d):.2f} nrad/s")

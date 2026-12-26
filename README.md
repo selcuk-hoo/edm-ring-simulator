@@ -8,15 +8,30 @@ Code, data and an interactive simulator for the paper
 
 Download [`edm-ring-simulator.html`](edm-ring-simulator.html) and open it in a browser. Nothing has to be installed, and no internet connection is needed. All calculations run on your computer.
 
-* **Playground:** change the errors and the ring, track one ring or many, scan a parameter, export a ring to [Bmad](https://www.classe.cornell.edu/bmad/).
-* **Numbers of the paper:** recalculates the simulated numbers of the paper with new random rings and compares them.
-* **Checks by hand:** textbook formulas against the tracking, and Eq. (7) worked out for every quadrupole of a ring.
+The first screen, **Check the paper**, has five short steps:
+
+1. Type any seed. The page generates the ring, follows the spin of both beams for 1 ms, and calculates the false EDM. For the seeds 0 to 199, it compares the result with the paper.
+2. Calculate many new rings, and compare them with the 200 rings of the paper.
+3. See what each correction does, for each kind of error (Figs. 4 and 5 of the paper, for any seed).
+4. Compare with [Bmad](https://www.classe.cornell.edu/bmad/), a code written by others.
+5. Put a mistake into the program, and see whether the checks find it.
+
+Behind "More tools" are a playground for your own errors, all 72 simulated numbers of the paper, and textbook formulas to check by hand.
+
+Bmad cannot run in a browser; step 4 shows stored results. To run Bmad on your computer from this page, for any seed, start it like this (Linux, macOS):
+
+```
+conda create -n bmad -c conda-forge bmad numpy cxx-compiler
+conda activate bmad
+python start.py
+```
 
 ## What is here
 
 | Folder | Content |
 |---|---|
 | `edm-ring-simulator.html` | the simulator, one file |
+| `start.py` | optional: opens the simulator and lets it run Bmad on your computer |
 | `simulator/` | its source (JavaScript, no libraries) and tests |
 | `paper_code/` | the simulation code of the paper (C++ and Python), and its comparison with Bmad |
 | `results/` | the results of the paper, one row for every seed (200 rings; 100 for the average over one day), and the data of Figs. 3(d) and 5 |
@@ -33,33 +48,35 @@ python3 run_paper.py misaligned --n 20  # one calculation, 20 seeds, without wri
 
 Each calculation prints its results next to the numbers in the paper. With the same seeds, the results are the same as in the paper.
 
-The simulator is a second, separately written code (JavaScript). On the same rings, the two agree to better than 0.01 nrad/s:
+The simulator is a second, separately written code (JavaScript) with the same random numbers. All values of Fig. 4 agree for each of the 200 rings, to 0.01 nrad/s or to 7 digits if they are very large:
 
 ```
-python3 simulator/tests/reference.py && node simulator/tests/compare.js
+node simulator/tests/all_rings.js        # about 5 minutes
 ```
 
 ## Compare with Bmad
 
-`paper_code/bmad_check.py` tracks the same rings with [Bmad](https://www.classe.cornell.edu/bmad/), a code written by others. On Linux and macOS, Bmad can be installed from conda-forge (`bmad`).
+The rings of the paper with all errors (Table II) were also tracked with [Bmad](https://www.classe.cornell.edu/bmad/), a code written by others. Bmad was not changed, and its results are not corrected. The values are in `results/bmad.csv`.
+
+| 200 rings, all errors | Our code | Bmad |
+|---|---|---|
+| no correction | median 64 000 nrad/s | differs by 42 nrad/s rms, at most 194 nrad/s; median difference 0.03% |
+| after both corrections | median 0.3 nrad/s, at most 1.6 nrad/s | 14 to 32 nrad/s |
+
+After the corrections, the values of Bmad are below its numerical noise, which the paper gives as about 80 nrad/s. Bmad therefore confirms that the false EDM disappears down to this level, but it cannot show whether it is below 1 nrad/s.
+
+The differences have two known reasons. Rounding in the spin calculation of Bmad adds about 20 nrad/s. In addition, Bmad rotates the spin at the edges of the deflectors with the energy after the edge, and our code with the energy in the middle of the edge. When the edge is divided into thin slices, both approach our value. This matters only while the beams are displaced by millimeters. With the one-sided energy, our code reproduces the values of Bmad within 40 nrad/s in all 200 rings.
 
 ```
-python bmad_check.py --seeds 0 1 2                                           # quadrupole misalignments of 10 µm rms, not corrected
-python bmad_check.py --seeds 0 1 2 --deflectors 1e-4 --corrected sum         # all errors, difference and sum corrected
-python bmad_check.py --seeds 0 1 2 --deflectors 1e-4 --corrected difference  # all errors, only the difference corrected
+cd paper_code
+python bmad_check.py --seeds 0 1 2 --deflectors 1e-4                  # all errors, not corrected
+python bmad_check.py --seeds 0 1 2 --deflectors 1e-4 --corrected sum  # difference and sum corrected
+python bmad_rings.py 0 1 bmad.csv                                     # all 200 rings
 ```
 
-| Rings (6 seeds) | Difference between the two codes in D, rms |
-|---|---|
-| 10 µm, not corrected | 3.9 nrad/s |
-| all errors, difference and sum corrected | 1.9 nrad/s |
-| all errors, only the difference corrected | about 30-50 nrad/s |
-
-The first two are limited by rounding in Bmad. The third has a known reason: Bmad rotates the spin at the edges of the deflectors with the energy after the edge, and our code with the energy in the middle of the edge. When the edge is divided into thin slices, both approach our value. This matters only while the beams are displaced by millimeters. With the one-sided energy, our code reproduces the values of Bmad (last column of the output).
+The last column of `bmad_check.py` shows our code with the one-sided energy. The option `--mirror` removes most of the rounding error of Bmad: it also tracks the vertical mirror image of the ring, where the false EDM has the opposite sign, and takes half the difference.
 
 `paper_code/bmad_more.py` repeats the other comparisons of the paper: the tunes (they agree to 10⁻⁶), the spin precession of each beam (within 0.1%), and the correction with orbits that come from Bmad only.
-
-The paper quotes 80 nrad/s for the numerical noise of Bmad. This was found for single beams in an earlier comparison, in which Bmad also searched for the momentum of frozen spin. The numbers above are more accurate, because the mirror image removes most of the rounding error.
 
 ## Conventions
 

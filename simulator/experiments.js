@@ -23,21 +23,22 @@ function parseManual(text, nq) {                      // lines "quadrupole dx dy
   for (const line of String(text).split(/[\n;]/)) { const w = line.trim().split(/[\s,]+/).map(Number); if (w.length >= 2 && w[0] >= 0 && w[0] < nq) { q[0][w[0]] = (w[1] || 0)*1e-6; q[1][w[0]] = (w[2] || 0)*1e-6; } }
   return q;
 }
-// One ring: all random errors of one seed. Returns the machine and the misalignments q = [horizontal, vertical] in m.
+// One ring: all random errors of one ring number. The numbers are drawn in the same order as in the Python code of the paper (Machine in ring.py), so equal ring numbers are equal rings.
+// Returns the machine and the misalignments q = [horizontal, vertical] in m.
 function drawRing(p, seed) {
-  const nq = 2*p.nc, r = makeRandom(seed, 1), arr = s => Array.from({ length: nq }, () => { const x = r(); return s*x; });
-  const walk = () => { const w = demean(arr(1)); let t = 0; return demean(w.map(x => t += x)); };
-  const m = p.misalign*1e-6, base = [arr(1), arr(1)], w = [walk(), walk()]; let q;
-  if (p.pattern === "correlated") q = w.map(d => scaleTo(d, m));                        // error between two magnets grows with the square root of their distance
-  else if (p.pattern === "symmetric") q = base.map(d => scaleTo(symmetric(d), m));
-  else if (p.pattern === "antisymmetric") q = base.map(d => scaleTo(antisymmetric(d), m));
-  else if (p.pattern === "manual") q = parseManual(p.manual, nq);
-  else q = base.map(d => d.map(x => x*m));
-  const h = {
-    dG: arr(p.gradErr*1e-2), qr: arr(p.quadRoll*1e-3), eps: demean(arr(p.deflField*1e-4)), roll: demean(arr(p.deflRoll*1e-3)),
-    bpm: [arr(p.bpmOffset*1e-6), arr(p.bpmOffset*1e-6)], beamDiff: [arr(p.beamDiff*1e-9), arr(p.beamDiff*1e-9)],
-    bx: arr(p.Bx*1e-9), by: arr(p.By*1e-9), bs: demean(arr(p.Bs*1e-9)) };
-  return { q, M: new Machine(geometry(p), h, p.bpmNoise*1e-9, makeRandom(seed, 2)) };
+  const nq = 2*p.nc, from = r => ({ list: s => Array.from({ length: nq }, () => { const x = r(); return s*x; }), pairs: s => { const o = [[], []]; for (let j = 0; j < nq; j++) for (const i of [0, 1]) { const x = r(); o[i].push(s*x); } return o; } });
+  const { list, pairs } = from(makeRandom(90, seed)), walk = () => { const w = demean(list(1)); let t = 0; return demean(w.map(x => t += x)); }, m = p.misalign*1e-6; let q;
+  if (p.pattern === "correlated") q = [walk(), walk()].map(d => scaleTo(d, m));          // error between two magnets grows with the square root of their distance
+  else {
+    q = pairs(1);
+    if (p.pattern === "symmetric") q = q.map(d => scaleTo(symmetric(d), m));
+    else if (p.pattern === "antisymmetric") q = q.map(d => scaleTo(antisymmetric(d), m));
+    else if (p.pattern === "manual") q = parseManual(p.manual, nq);
+    else q = q.map(d => d.map(x => x*m));
+  }
+  const h = { dG: list(p.gradErr*1e-2), qr: list(p.quadRoll*1e-3), eps: demean(list(p.deflField*1e-4)), roll: demean(list(p.deflRoll*1e-3)), bpm: pairs(p.bpmOffset*1e-6), beamDiff: from(makeRandom(94, seed)).pairs(p.beamDiff*1e-9) };
+  const s = from(makeRandom(92, seed)); h.bx = s.list(p.Bx*1e-9); h.by = s.list(p.By*1e-9); h.bs = demean(from(makeRandom(93, seed)).list(p.Bs*1e-9));
+  return { q, M: new Machine(geometry(p), h, p.bpmNoise*1e-9, makeRandom(91, seed)) };
 }
 const quiet = (M, fn) => { const s = M.sn; M.sn = 0; const v = fn(); M.sn = s; return v; };
 const deflSize = p => { const a = p.deflField*1e-4, b = p.deflRoll*1e-3; return [Math.max(a, b/10, 1e-7), Math.max(b, a/10, 1e-7)]; };   // expected size of the field error and of the roll; never zero, because stray fields displace the beams as well

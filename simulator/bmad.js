@@ -8,7 +8,7 @@ function bmadLattice(M, v, dir, pol = 1, eta = 0) {
   const pc = MC2*U0, k1 = H.g*BMC*C_LIGHT/pc, E0 = pc*BET0/H.R0, o = [
     `! ${dir > 0 ? "CW" : "CCW"} beam, one turn. Our code: f = ${r.f.toPrecision(10)} nrad/s`,
     `! Run:  tao -noinit -noplot -nostartup -lat THIS_FILE -command "pipe ele:orbit 1@0>>end|model; quit"`,
-    `! f = ${sy < 0 ? "-" : ""}(second number of "spin") / t, in rad/s. The numerical noise of Bmad is about 80 nrad/s, so use rings with a much larger f.`,
+    `! f = ${sy < 0 ? "-" : ""}(second number of "spin") / t, in rad/s. The rounding error of Bmad is up to about 80 nrad/s, so use rings with a much larger f.`,
     "parameter[geometry]=open", "parameter[particle]=proton",
     "! Bmad uses a proton mass that differs by 5e-8; the momentum and the electric field are scaled so that the beam stays magic.",
     "p_magic = mass_of(proton)/sqrt(anomalous_moment_of(proton))", "beta_magic = p_magic/sqrt(p_magic^2 + mass_of(proton)^2)", `e_scale = p_magic*beta_magic/${n(pc*BET0)}`, "parameter[p0c] = p_magic", "beginning[beta_a]=30", "beginning[beta_b]=50",

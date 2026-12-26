@@ -251,14 +251,14 @@ class Machine {
     return { D: (a.f - b.f)/2, S: (a.f + b.f)/2, cw: a, ccw: b, y: { 1: [column(a.orbit, 0), column(a.orbit, 1)], [-1]: [column(b.orbit, 0), column(b.orbit, 1)] } };
   }
   D(v, pol = 1, eta = 0) { return this.measure(v, pol, eta).D; }
-  noise() { return Array.from({ length: this.nq }, () => this.sn ? this.sn*this.rnd() : 0); }
-  separation(v, pol = 1) { const { y } = this.measure(v, pol); return [0, 1].map(i => { const a = this.noise(), b = this.noise(), f = this.h.beamDiff[i]; return y[1][i].map((x, q) => x + a[q] - y[-1][i][q] - b[q] + f[q]); }); }
+  noise() { const o = [[], []]; for (let q = 0; q < this.nq; q++) for (const i of [0, 1]) o[i].push(this.sn ? this.sn*this.rnd() : 0); return o; }   // one reading of all BPMs, [horizontal, vertical]
+  separation(v, pol = 1) { const { y } = this.measure(v, pol), a = this.noise(), b = this.noise(); return [0, 1].map(i => y[1][i].map((x, q) => x + a[i][q] - y[-1][i][q] - b[i][q] + this.h.beamDiff[i][q])); }
   // 1) difference of the two beams: find the 48 center shifts that explain the separation, and undo them
   correctDifference(v, pol = 1, steps = 3) { for (let n = 0; n < steps; n++) { const s = this.separation(v, pol); v = [0, 1].map(i => sub(v[i], mul(this.K.diff[i], s[i]).map(x => pol*x))); } return v; }
   // 2) one beam (CCW): minimize the BPM reading; small singular values are dropped
   correctOneBeam(v, cut = 0.03, steps = 3) {
     const P = this.K.oneBeam[cut] ??= [0, 1].map(i => pseudoInverse(this.K.R[i][-1], cut));
-    for (let n = 0; n < steps; n++) { const { y } = this.measure(v); v = [0, 1].map(i => { const g = this.noise(); return sub(v[i], mul(P[i], y[-1][i].map((x, q) => x + this.h.bpm[i][q] + g[q]))); }); } return v;
+    for (let n = 0; n < steps; n++) { const { y } = this.measure(v), g = this.noise(); v = [0, 1].map(i => sub(v[i], mul(P[i], y[-1][i].map((x, q) => x + this.h.bpm[i][q] + g[i][q])))); } return v;
   }
   commonPath(v) { const { y } = this.measure(v); return [0, 1].map(i => y[1][i].map((x, q) => (x + y[-1][i][q])/2)); }
   centerDistance(v) { return rms2(...this.commonPath(v).map((c, i) => sub(c, v[i]))); }   // from the middle of the two beams to the magnetic centers [m]
@@ -301,14 +301,35 @@ function oscillation(H, dir, T, plane, emittance, phase, N = 300) {
   return b[0] - r.f;
 }
 
-// ---------------------------------------------------------------- random numbers (same seeds, same result)
-function makeRandom(...seeds) {
-  let h = 1779033703 ^ seeds.length; for (const t of seeds) { h = Math.imul(h ^ (t + 0x9e3779b9), 3432918353); h = h << 13 | h >>> 19; }
-  const s = () => { h = Math.imul(h ^ (h >>> 16), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); return (h ^= h >>> 16) >>> 0; };
-  let a = s(), b = s(), c = s(), d = s(), spare = null;
-  const u = () => { const t = (a + b | 0) + d | 0; d = d + 1 | 0; a = b ^ b >>> 9; b = c + (c << 3) | 0; c = c << 21 | c >>> 11; c = c + t | 0; return ((t >>> 0) + 0.5)/4294967296; };
-  for (let i = 0; i < 20; i++) u();
-  return () => { if (spare !== null) { const y = spare; spare = null; return y; } const r = Math.sqrt(-2*Math.log(u())), f = 2*Math.PI*u(); spare = r*Math.sin(f); return r*Math.cos(f); };
+// ---------------------------------------------------------------- random numbers
+// The generator of the paper's Python code: numpy.random.default_rng([a, b]) with its normal random numbers (SeedSequence, PCG64, ziggurat method).
+// Therefore ring number 117 on this page is ring number 117 of the paper. Algorithms: numpy 2, BSD license.
+const B64 = (1n << 64n) - 1n, B128 = (1n << 128n) - 1n, PCG_MULT = 2549297995355413924n << 64n | 4865540595714422341n;
+function seedNumbers(entropy) {                        // SeedSequence: up to four integers -> four 64-bit numbers
+  let h = 0x43b0d7e5; const hash = v => { v = (v ^ h) >>> 0; h = Math.imul(h, 0x931e8875) >>> 0; v = Math.imul(v, h) >>> 0; return (v ^ v >>> 16) >>> 0; };
+  const mix = (x, y) => { const r = (Math.imul(0xca01f9dd, x) - Math.imul(0x4973f715, y)) >>> 0; return (r ^ r >>> 16) >>> 0; };
+  const p = [0, 1, 2, 3].map(i => hash(entropy[i] ?? 0));
+  for (let a = 0; a < 4; a++) for (let b = 0; b < 4; b++) if (a !== b) p[b] = mix(p[b], hash(p[a]));
+  let g = 0x8b51f9dd; const w = Array.from({ length: 8 }, (_, i) => { let v = (p[i % 4] ^ g) >>> 0; g = Math.imul(g, 0x58f38ded) >>> 0; v = Math.imul(v, g) >>> 0; return BigInt((v ^ v >>> 16) >>> 0); });
+  return [0, 2, 4, 6].map(i => w[i] | w[i + 1] << 32n);
+}
+const ZIG = (() => {                                   // the 256 layers of the ziggurat, each with the same area
+  const r = 3.6541528853610087963519472518, x = new Float64Array(257), f = t => Math.exp(-0.5*t*t), area = 0.004928673233974658;
+  x[256] = area/f(r); x[255] = r; for (let i = 254; i > 0; i--) x[i] = Math.sqrt(-2*Math.log(area/x[i + 1] + f(x[i + 1]))); return { r, x, f };
+})();
+function makeRandom(...seeds) {                        // returns a function that gives normal random numbers with mean 0 and rms 1
+  const [s1, s0, i1, i0] = seedNumbers(seeds), inc = ((i1 << 64n | i0) << 1n | 1n) & B128, step = () => { state = (state*PCG_MULT + inc) & B128; };
+  let state = 0n; step(); state = (state + (s1 << 64n | s0)) & B128; step();
+  const bits = () => { step(); const v = (state >> 64n ^ state) & B64, n = state >> 122n; return (v >> n | v << (64n - n)) & B64; }, uniform = () => Number(bits() >> 11n)/9007199254740992;
+  const normal = () => {
+    for (;;) {
+      const b = bits(), i = Number(b & 255n), sign = b & 256n ? -1 : 1, m = Number(b >> 9n & 0xfffffffffffffn), layer = i || 256, x = m*ZIG.x[layer]/4503599627370496;      // layer 0 is the one with the tail
+      if (m < Math.floor((i ? ZIG.x[i - 1] : ZIG.r)/ZIG.x[layer]*4503599627370496)) return sign*x;
+      if (i === 0) for (;;) { const t = -Math.log1p(-uniform())/ZIG.r, y = -Math.log1p(-uniform()); if (2*y > t*t) return (BigInt(m) >> 8n & 1n ? -1 : 1)*(ZIG.r + t); }
+      if ((ZIG.f(ZIG.x[i - 1]) - ZIG.f(ZIG.x[i]))*uniform() + ZIG.f(ZIG.x[i]) < Math.exp(-0.5*x*x)) return sign*x;
+    }
+  };
+  normal.uniform = uniform; return normal;                 // uniform: between 0 and 1
 }
 
 if (typeof module !== "undefined") module.exports = { A_P, MC2, C_LIGHT, BMC, U0, GAM0, BET0, ETA_EDM, makeRing, circumference, oneTurn, startAt, turnMatrix, newtonMatrix, closedOrbit, frozenSpin, twoBeams, optics, svd, pseudoInverse, mul, column, sub, add, rms, rms2, mean, demean, responses, Machine, sumResponse, oscillation, makeRandom, turnCount: () => turnCounter };
