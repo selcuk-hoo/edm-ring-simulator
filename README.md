@@ -1,5 +1,7 @@
 # EDM ring simulator
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25656999.svg)](https://doi.org/10.5281/zenodo.25656999)
+
 Code, data and an interactive simulator for the paper
 
 > I. Abedrabbo and S. Hacıömeroğlu, *Accessing the symmetric component of quadrupole misalignment through counter-rotating closed orbits in EDM storage rings*.
@@ -92,6 +94,12 @@ The last column of `bmad_check.py` shows our code with the one-sided energy. The
 The particle is followed on the closed orbit. RF cavities, sextupoles, the electric field of the other beam, and quadrupole components of imperfect deflectors are not included.
 
 The code was written with the help of the AI tool Claude (Anthropic).
+
+## Citation
+
+Please cite the paper and this repository:
+
+> I. Abedrabbo and S. Hacıömeroğlu, *EDM ring simulator: code and data*, Zenodo (2026), https://doi.org/10.5281/zenodo.25656999.
 
 ## License
 
