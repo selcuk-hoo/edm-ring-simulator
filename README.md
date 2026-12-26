@@ -42,16 +42,17 @@ You need Python 3 with NumPy and a C++ compiler.
 
 ```
 cd paper_code
-python3 run_paper.py                    # everything, about 15 minutes on 4 cores
+python3 run_paper.py                    # everything, about 20 minutes on 4 cores
 python3 run_paper.py misaligned --n 20  # one calculation, 20 seeds, without writing files
 ```
 
 Each calculation prints its results next to the numbers in the paper. With the same seeds, the results are the same as in the paper.
 
-The simulator is a second, separately written code (JavaScript) with the same random numbers. All values of Fig. 4 agree for each of the 200 rings, to 0.01 nrad/s or to 7 digits if they are very large:
+The simulator is a second, separately written code (JavaScript) with the same random numbers. For each of the 200 rings, 25 values are compared, among them all values of Fig. 4. They agree to 0.01 nrad/s, or to 7 digits if they are very large. With Node.js:
 
 ```
-node simulator/tests/all_rings.js        # about 5 minutes
+node simulator/tests/all_rings.js        # about 5 minutes on 4 cores
+node simulator/tests/all_numbers.js      # all 72 numbers with new rings, about 5 minutes on 4 cores
 ```
 
 ## Compare with Bmad
@@ -70,6 +71,7 @@ The differences have two known reasons. Rounding in the spin calculation of Bmad
 ```
 cd paper_code
 python bmad_check.py --seeds 0 1 2 --deflectors 1e-4                  # all errors, not corrected
+python bmad_check.py --seeds 0 1 2 --size 300                         # misalignments of 300 µm, as in Sec. II B of the paper
 python bmad_check.py --seeds 0 1 2 --deflectors 1e-4 --corrected sum  # difference and sum corrected
 python bmad_rings.py 0 1 bmad.csv                                     # all 200 rings
 ```

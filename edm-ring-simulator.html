@@ -564,7 +564,8 @@ const EXPERIMENTS = {
   } },
   correlated: { title: "Correlated misalignments, ideal deflectors", rings: 100, set: { pattern: "correlated" }, run(p, seed) {
     const { q, M } = drawRing(p, seed), i = drawRing({ ...p, pattern: "independent" }, seed), nb = d => rms(d.map((x, j) => x - d[(j + 1) % d.length]));
-    return { near: rms([nb(q[0]), nb(q[1])])*1e6, D: M.D(q), one: M.D(M.correctOneBeam(q, p.cut)), two: M.D(M.correctDifference(q)), sep: separationSize(M, q), sepInd: separationSize(i.M, i.q), DInd: i.M.D(i.q) };
+    const v = M.correctDifference(q);                                                      // before the one-beam correction, so that the BPM noise is drawn in the same order as in run_paper.py
+    return { near: rms([nb(q[0]), nb(q[1])])*1e6, D: M.D(q), one: M.D(M.correctOneBeam(q, p.cut)), two: M.D(v), sep: separationSize(M, q), sepInd: separationSize(i.M, i.q), DInd: i.M.D(i.q) };
   } },
   parts: { title: "Purely symmetric or antisymmetric misalignment", rings: 100, set: { gradErr: 0, quadRoll: 0, bpmNoise: 0, bpmOffset: 0 }, run(p, seed) {
     const { q, M } = drawRing(p, seed), f = part => { const v = q.map(d => scaleTo(part(d), p.misalign*1e-6)), m = M.measure(v), s = [0, 1].map(i => rms(sub(m.y[1][i], m.y[-1][i]))*1e6); return { v, D: m.D, sx: s[0], sy: s[1], sep: rms(s) }; }, s = f(symmetric), a = f(antisymmetric);

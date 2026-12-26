@@ -1,6 +1,6 @@
 """run_paper.py: calculates the simulated numbers of the paper, seed by seed, and writes them to ../results/*.csv.
 
-Use:  python3 run_paper.py [calculation ...] [--n 200]     without names: all of them (about 15 minutes on 4 cores)
+Use:  python3 run_paper.py [calculation ...] [--n 200]     without names: all of them (about 20 minutes on 4 cores)
 Every calculation prints the medians, next to the numbers that are printed in the paper.
 Written with the help of the AI tool Claude (Anthropic)."""
 import csv, os, sys
